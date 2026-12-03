@@ -28,32 +28,71 @@ function getHeight(element) {
     return parseFloat(getComputedStyle(element).height.slice(0, -2))
 }
 
-const chart_builder = document.getElementById('chartBuilder');
-chart_builder.onsubmit = function(event) {
-    event.preventDefault();
-    document.getElementById('guidingText').style.display = 'none';
+let dataTable = null,          // DataTables API instance of the table currently shown
+    lastChartConfig = null;    // configuration of the chart currently shown (null if there is none yet)
 
-    const chart_type = document.getElementById('chartType').value,
-          group_column = columns.indexOf(document.getElementById('xAxis').value),
-          checked_inputs_yAxis = document.querySelectorAll('input[name=yAxis]:checked');
+/**
+ * Reads the chart configuration from the chart builder form.
+ * The result is a plain object which can be stored and passed to renderChart().
+ */
+function readChartConfig() {
+    return {
+        type: document.getElementById('chartType').value,
+        x: document.getElementById('xAxis').value,
+        y: Array.from(document.querySelectorAll('input[name=yAxis]:checked')).map(input => input.value),
+        log: document.getElementById('logScale').checked,
+        filtered: document.getElementById('filteredData').checked
+    };
+}
 
-    let _data = data_
-    if (document.getElementById('filteredData').checked) {
-        let table_elem = $('#comparison-table').DataTable();
-        _data = table_elem.rows({filter: 'applied'}).data().toArray();
+/**
+ * Writes a chart configuration to the chart builder form.
+ */
+function applyChartConfig(config) {
+    document.getElementById('chartType').value = config.type;
+    document.getElementById('xAxis').value = config.x;
+    document.querySelectorAll('input[name=yAxis]').forEach(input => {
+        input.checked = config.y.includes(input.value);
+    });
+    document.getElementById('logScale').checked = !!config.log;
+    document.getElementById('filteredData').checked = !!config.filtered;
+}
+
+/**
+ * Returns the rows that are the basis of a chart: either the rows passing the
+ * current table filters or all rows.
+ */
+function getChartRows(config) {
+    if (config.filtered && dataTable !== null) {
+        return dataTable.rows({filter: 'applied'}).data().toArray();
+    }
+    return data_;
+}
+
+/**
+ * Builds the Plotly figure (traces and layout) for a chart configuration.
+ * This function has no side effects, i.e., it does not touch the page.
+ */
+function buildChart(config, rows, cols) {
+    const group_column = cols.indexOf(config.x);
+    if (group_column === -1) {
+        throw new Error('The column "' + config.x + '" does not exist.');
     }
 
-    const data_xAxis = arrayColumn(_data, group_column);
+    const data_xAxis = arrayColumn(rows, group_column);
     let traces = [];
-    for (let i = 0; i < checked_inputs_yAxis.length; i++) {
-        const dataset_name = checked_inputs_yAxis[i].value,
-              dataset_idx = columns.indexOf(dataset_name);
+    for (let i = 0; i < config.y.length; i++) {
+        const dataset_name = config.y[i],
+              dataset_idx = cols.indexOf(dataset_name);
+        if (dataset_idx === -1) {
+            throw new Error('The column "' + dataset_name + '" does not exist.');
+        }
 
-        switch (chart_type) {
+        switch (config.type) {
             case 'line':
                 traces.push({
                     x: data_xAxis,
-                    y: arrayColumn(_data, dataset_idx),
+                    y: arrayColumn(rows, dataset_idx),
                     name: dataset_name,
                     type: 'scatter',
                     mode: 'lines',
@@ -66,7 +105,7 @@ chart_builder.onsubmit = function(event) {
             case 'scatter':
                 traces.push({
                     x: data_xAxis,
-                    y: arrayColumn(_data, dataset_idx),
+                    y: arrayColumn(rows, dataset_idx),
                     name: dataset_name,
                     type: 'scatter',
                     mode: 'markers'
@@ -75,7 +114,7 @@ chart_builder.onsubmit = function(event) {
             case 'bar':
                 traces.push({
                     x: data_xAxis,
-                    y: arrayColumn(_data, dataset_idx),
+                    y: arrayColumn(rows, dataset_idx),
                     name: dataset_name,
                     type: 'bar'
                 });
@@ -85,13 +124,16 @@ chart_builder.onsubmit = function(event) {
         }
     }
     let layout = { hovermode: 'x unified' };
-    if (document.getElementById('logScale').checked) {
+    if (config.log) {
         layout['yaxis'] = {
             type: 'log',
             autorange: true
         }
     }
+    return { data: traces, layout: layout };
+}
 
+function getPlotlyConfig() {
     const icon_svg = {
         width: 24,
         height: 24,
@@ -102,7 +144,7 @@ chart_builder.onsubmit = function(event) {
         descent: 0
     };
 
-    Plotly.newPlot('gd', traces, layout, {
+    return {
         displaylogo: false,
         responsive: true,
         modeBarButtons: [
@@ -130,7 +172,23 @@ chart_builder.onsubmit = function(event) {
             ['zoom2d', 'pan2d'],
             ['zoomIn2d', 'zoomOut2d', 'autoScale2d', 'resetScale2d']
         ]
-    });
+    };
+}
+
+/**
+ * Draws the chart described by the configuration and remembers the configuration.
+ */
+function renderChart(config) {
+    const figure = buildChart(config, getChartRows(config), columns);
+    document.getElementById('guidingText').style.display = 'none';
+    Plotly.newPlot('gd', figure.data, figure.layout, getPlotlyConfig());
+    lastChartConfig = config;
+}
+
+const chart_builder = document.getElementById('chartBuilder');
+chart_builder.onsubmit = function(event) {
+    event.preventDefault();
+    renderChart(readChartConfig());
 }
 
 let data_explorer = document.getElementById('data-explorer-comparison'),
@@ -188,7 +246,7 @@ function updateUI() {
         new DataTable.Api('#comparison-table').clear().destroy();
         document.getElementById('comparison-table').innerHTML = '';
     }
-    new DataTable('#comparison-table', {
+    dataTable = new DataTable('#comparison-table', {
         destroy: true,
         dom: 'Qfrtip',
         columns: colDef,
