@@ -84,7 +84,7 @@ chart_builder.onsubmit = function(event) {
                 console.log('Sorry not yet implemented!');
         }
     }
-    let layout = { hovermode: 'x unified', xaxis: data_xAxis };
+    let layout = { hovermode: 'x unified' };
     if (document.getElementById('logScale').checked) {
         layout['yaxis'] = {
             type: 'log',
