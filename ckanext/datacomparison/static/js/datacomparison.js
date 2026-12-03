@@ -66,61 +66,14 @@ function addNewResourceForm() {
     details_height_update();
 }
 
-function applyJoin(data_new, columns_new_raw, join_col_old, join_col_new, res_new_label) {
-    if (num_resources === 2) {
-        join_column_name = join_col_old;
-        const elem_res1_label = document.getElementById('res1label'),
-              res1_label = ' (' + elem_res1_label.value + ')';
-        for (let i = 0; i < columns.length; i++) {
-            if (columns[i] !== join_col_old) { columns[i] = columns[i] + res1_label; }
-        }
+function applyJoin(step, data_new, columns_new_raw) {
+    if (joinSteps.length === 0) {
+        const elem_res1_label = document.getElementById('res1label');
+        baseLabel = elem_res1_label.value;
         elem_res1_label.disabled = true;
     }
 
-    const idx_old = columns.indexOf(join_column_name),
-          idx_new = columns_new_raw.indexOf(join_col_new),
-          num_cols_old = columns.length - 1,
-          num_cols_new = columns_new_raw.length - 1;
-
-    for (let i = 0; i < columns_new_raw.length; i++) {
-        if (i !== idx_new) { columns_new_raw[i] = columns_new_raw[i] + res_new_label; }
-    }
-
-    let columns_copy = [...columns_new_raw];
-    columns_copy.splice(idx_new, 1);
-    columns = columns.concat(columns_copy);
-
-    while (data_new.length > 0) {
-        let found = false,
-            record = data_new.shift();
-        for (let i = 0; i < data_.length; i++) {
-            if (record[idx_new] == data_[i][idx_old]) {
-                found = true;
-                record.splice(idx_new, 1);
-
-                let length = record.length;
-                while (length < num_cols_new) {
-                    record.push(null);
-                    length++;
-                }
-
-                data_[i] = data_[i].concat(record);
-                break;
-            }
-        }
-        if (!found) {
-            let record_old = Array(num_cols_old + 1).fill(null);
-            record_old[idx_old] = record[idx_new];
-            record.splice(idx_new, 1);
-            record = record_old.concat(record);
-            data_.push(record);
-        }
-    }
-
-    const num_cols = num_cols_old + num_cols_new + 1;
-    for (let i = 0; i < data_.length; i++) {  // Take care of the old records which have not been updated yet...
-        if (data_[i].length < num_cols) { data_[i] = data_[i].concat(Array(num_cols - data_[i].length).fill(null)) }
-    }
+    mergeResource(step, data_new, columns_new_raw);
 
     addNewResourceForm();
     updateUI();
@@ -150,7 +103,7 @@ function renderSamples(samples, targetEl) {
     });
 }
 
-function showJoinPicker(data_new, columns_new_raw, res_new_label) {
+function showJoinPicker(data_new, columns_new_raw, pending) {
     const backdrop = document.getElementById('join-modal-backdrop'),
           select_old = document.getElementById('join_col_old_select'),
           select_new = document.getElementById('join_col_new_select'),
@@ -178,7 +131,7 @@ function showJoinPicker(data_new, columns_new_raw, res_new_label) {
     });
 
     // Toggle left-side state and render samples for the old resource
-    if (num_resources === 2) {
+    if (joinSteps.length === 0) {
         old_select_wrapper.style.display = '';
         old_info.style.display = 'none';
         // Show samples for whichever column is currently selected, update on change
@@ -213,32 +166,39 @@ function showJoinPicker(data_new, columns_new_raw, res_new_label) {
         backdrop.style.display = 'none';
     };
     document.getElementById('join-modal-confirm').onclick = function() {
-        const col_old = num_resources === 2 ? select_old.value : join_column_name;
-        const col_new = select_new.value;
+        const col_old = joinSteps.length === 0 ? select_old.value : join_column_name;
         backdrop.style.display = 'none';
-        applyJoin(data_new, columns_new_raw, col_old, col_new, res_new_label);
+        applyJoin(
+            Object.assign({}, pending, { col_old: col_old, col_new: select_new.value }),
+            data_new,
+            columns_new_raw
+        );
     };
 
     backdrop.style.display = 'flex';
 }
 
 let num_resources = 2,
-    resource_list = document.getElementById('resource_list'),
-    join_column_name = null;  // tracks the established join key across all resources
+    resource_list = document.getElementById('resource_list');
+const known_resources = new Map();  // URL -> resource ID for all resources which were found by the search
 const new_resource = document.getElementById('datasets');
 document.getElementById('res2').oninput = function() { return populateSearchBar(this.value) };
 new_resource.onsubmit = function(event) {
     event.preventDefault();
 
     const res_new = document.getElementById('res' + num_resources).value,
-          res_new_label = ' (' + document.getElementById('res' + num_resources + 'label').value + ')';
+          pending = {
+              label: document.getElementById('res' + num_resources + 'label').value,
+              url: res_new,
+              resource_id: known_resources.get(res_new) || null
+          };
 
     fetch(res_new)
         .then(res => res.text())
         .then(data => {
             let data_new = Papa.parse(data, { skipEmptyLines: 'greedy' }).data,
                 columns_new_raw = data_new.shift();
-            showJoinPicker(data_new, columns_new_raw, res_new_label);
+            showJoinPicker(data_new, columns_new_raw, pending);
         })
         .catch(err => console.error(err));
 };
@@ -255,6 +215,7 @@ function populateSearchBar(name) {
                 resource_data.forEach((res) => {
                     let option = document.createElement('option');
                     option.value = res['url'];
+                    known_resources.set(res['url'], res['id']);
                     option.innerText = res['name'];
                     if (res['description']) { option.innerText += ': ' + res['description'] }
                     resource_list.append(option);

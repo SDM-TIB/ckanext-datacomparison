@@ -217,6 +217,11 @@ let data_explorer = document.getElementById('data-explorer-comparison'),
 
 let columns = null,
     data_ = [];
+
+// State of the comparison of multiple resources
+let baseLabel = null,         // label of the original resource (only known once a second resource is joined)
+    join_column_name = null,  // tracks the established join key across all resources
+    joinSteps = [];           // one entry per joined resource: {label, url, resource_id, col_old, col_new}
 const xAxis = document.getElementById('xAxis'),
       yAxis = document.getElementById('yAxis');
 
@@ -255,6 +260,78 @@ function loadData() {
     }
 }
 loadData();
+
+/**
+ * Joins another resource to the data which is currently loaded.
+ *
+ * This only modifies the data, i.e., it does not touch the page. It is used for interactive joins as well as for
+ * restoring a stored comparison.
+ *
+ * @param step the description of the join: {label, url, resource_id, col_old, col_new}
+ *             col_old is the join column of the data loaded so far, it is only taken into account for the first join
+ *             since the join column is fixed afterwards
+ * @param data_new the records of the new resource (consumed)
+ * @param columns_new_raw the column names of the new resource (modified)
+ */
+function mergeResource(step, data_new, columns_new_raw) {
+    const res_new_label = ' (' + step.label + ')',
+          join_col_new = step.col_new;
+
+    if (joinSteps.length === 0) {
+        join_column_name = step.col_old;
+        const res1_label = ' (' + baseLabel + ')';
+        for (let i = 0; i < columns.length; i++) {
+            if (columns[i] !== join_column_name) { columns[i] = columns[i] + res1_label; }
+        }
+    }
+
+    const idx_old = columns.indexOf(join_column_name),
+          idx_new = columns_new_raw.indexOf(join_col_new),
+          num_cols_old = columns.length - 1,
+          num_cols_new = columns_new_raw.length - 1;
+
+    for (let i = 0; i < columns_new_raw.length; i++) {
+        if (i !== idx_new) { columns_new_raw[i] = columns_new_raw[i] + res_new_label; }
+    }
+
+    let columns_copy = [...columns_new_raw];
+    columns_copy.splice(idx_new, 1);
+    columns = columns.concat(columns_copy);
+
+    while (data_new.length > 0) {
+        let found = false,
+            record = data_new.shift();
+        for (let i = 0; i < data_.length; i++) {
+            if (record[idx_new] == data_[i][idx_old]) {
+                found = true;
+                record.splice(idx_new, 1);
+
+                let length = record.length;
+                while (length < num_cols_new) {
+                    record.push(null);
+                    length++;
+                }
+
+                data_[i] = data_[i].concat(record);
+                break;
+            }
+        }
+        if (!found) {
+            let record_old = Array(num_cols_old + 1).fill(null);
+            record_old[idx_old] = record[idx_new];
+            record.splice(idx_new, 1);
+            record = record_old.concat(record);
+            data_.push(record);
+        }
+    }
+
+    const num_cols = num_cols_old + num_cols_new + 1;
+    for (let i = 0; i < data_.length; i++) {  // Take care of the old records which have not been updated yet...
+        if (data_[i].length < num_cols) { data_[i] = data_[i].concat(Array(num_cols - data_[i].length).fill(null)) }
+    }
+
+    joinSteps.push(step);
+}
 
 function updateUI() {
     initChartBuilder();
