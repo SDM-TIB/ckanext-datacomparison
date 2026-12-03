@@ -28,6 +28,27 @@ function getHeight(element) {
     return parseFloat(getComputedStyle(element).height.slice(0, -2))
 }
 
+/**
+ * Returns the iframe the page is embedded in or null if the page is not shown in an iframe.
+ */
+function getHostFrame() {
+    try {
+        return window.frameElement;
+    } catch (e) {  // cross-origin parent
+        return null;
+    }
+}
+
+/**
+ * Resizes the iframe hosting this page, e.g., if the page grows because of an additional filter.
+ * Does nothing if the page is not embedded in an iframe.
+ */
+function updateIFrameHeight(difference) {
+    const iframe = getHostFrame();
+    if (iframe === null || !difference) { return; }
+    iframe.style.height = (getHeight(iframe) + difference) + 'px';
+}
+
 let dataTable = null,          // DataTables API instance of the table currently shown
     lastChartConfig = null;    // configuration of the chart currently shown (null if there is none yet)
 

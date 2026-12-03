@@ -26,12 +26,6 @@ function createInput(id_, type, placeholder, classes, required, size) {
     return input
 }
 
-function updateIFrameHeight(difference) {
-    let iframe = window.parent.document.getElementsByClassName('ckanext-datapreview').item(0).children.item(1),
-        iframe_height = getHeight(iframe);
-    iframe.style.height = (iframe_height + difference) + 'px';
-}
-
 function details_height_update() {
     let height_details_new = getHeight(details);
     updateIFrameHeight(height_details_new - height_details);
