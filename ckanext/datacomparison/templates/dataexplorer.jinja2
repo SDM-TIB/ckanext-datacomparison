@@ -13,6 +13,11 @@
     <div class="tab">
         <button class="tablinks" onclick="openTab(this, 'table')" id="defaultOpen">Table</button>
         <button class="tablinks" onclick="openTab(this, 'graph')">Graph</button>
+        {% block share_button %}
+            {% if 'datacomparison_can_share' in h and h.datacomparison_can_share() %}
+                {% snippet 'comparison/snippets/share_button.html' %}
+            {% endif %}
+        {% endblock %}
     </div>
 
     <!-- Tab content -->
@@ -81,6 +86,12 @@
             </div>
         </div>
     </div>
+
+   {% block share_dialog %}
+       {% if 'datacomparison_can_share' in h and h.datacomparison_can_share() %}
+           {% snippet 'comparison/snippets/share_dialog.html', config=h.datacomparison_share_config() %}
+       {% endif %}
+   {% endblock %}
 
    <div class="data-explorer" id="data-explorer-comparison" data-datapackage="{{ h.dump_json({ "api": api, "resources": resources }) }}"{% if recipe is defined and recipe %} data-recipe="{{ h.dump_json(recipe) }}"{% endif %}> </div>
 

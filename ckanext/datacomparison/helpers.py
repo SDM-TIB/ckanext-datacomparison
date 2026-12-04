@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import ckan.authz as authz
 import ckan.model as model
 import ckan.plugins.toolkit as tk
 
@@ -94,6 +95,25 @@ def get_sources(pkg):
     return sources
 
 
+def can_share():
+    """Whether the current user may share comparisons."""
+    context = dict(user_context(), model=model, session=model.Session)
+    if not context['user']:
+        return False
+    return authz.is_authorized_boolean('datacomparison_create', context, {})
+
+
+def get_share_config():
+    """The settings of the dialog to share a comparison."""
+    organizations = tk.h.organizations_available(permission='create_dataset') if tk.g.user else []
+    return {
+        'api_url': tk.h.url_for('api.action', ver=3, logic_function='datacomparison_create'),
+        'snapshots': snapshots_available(),
+        'max_snapshot_bytes': max_snapshot_size(),
+        'organizations': [{'id': org['id'], 'name': org.get('display_name') or org['name']} for org in organizations],
+    }
+
+
 def get_helpers():
     return {
         'datacomparison_recipe': get_recipe,
@@ -101,6 +121,6 @@ def get_helpers():
         'datacomparison_thumbnail_url': get_thumbnail_url,
         'datacomparison_problems': get_problems,
         'datacomparison_sources': get_sources,
-        'datacomparison_snapshots_available': snapshots_available,
-        'datacomparison_max_snapshot_size': max_snapshot_size,
+        'datacomparison_can_share': can_share,
+        'datacomparison_share_config': get_share_config,
     }

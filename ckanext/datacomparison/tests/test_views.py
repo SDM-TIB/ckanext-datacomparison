@@ -207,3 +207,49 @@ def test_edit_form_keeps_config_and_snapshot(world, app):
     assert shown['title'] == 'Renamed comparison'
     assert json.loads(shown['comparison_config'])['base']['resource_id'] == world['res_a']['id']
     assert {r['name'] for r in shown['resources']} == {'snapshot.csv', 'thumbnail.png'}
+
+
+@pytest.fixture
+def resource_view(world):
+    return helpers.call_action('resource_view_create', context={'ignore_auth': True},
+                               resource_id=world['res_a']['id'], view_type='datacomparison_view',
+                               title='Data Comparison')
+
+
+def view_url(world, resource_view):
+    return '/dataset/{}/resource/{}/view/{}'.format(world['res_a']['package_id'], world['res_a']['id'],
+                                                    resource_view['id'])
+
+
+def test_share_dialog_in_the_view(world, resource_view, app):
+    org = world['org']
+    html = app.get(view_url(world, resource_view), extra_environ=as_user(world['user'])).get_data(as_text=True)
+    soup = BeautifulSoup(html, 'html.parser')
+
+    assert soup.find(id='shareButton') is not None
+    config = json.loads(soup.find(id='datacomparison-share')['data-config'])
+    assert config['api_url'].endswith('/api/3/action/datacomparison_create')
+    assert config['snapshots'] is True and config['max_snapshot_bytes'] > 0
+    assert [o['id'] for o in config['organizations']] == [org['id']]
+    # the recipe-less view is unchanged otherwise
+    assert 'data-recipe' not in html
+
+
+def test_no_share_dialog_for_anonymous_users(world, resource_view, app):
+    html = app.get(view_url(world, resource_view)).get_data(as_text=True)
+    assert 'shareButton' not in html and 'datacomparison-share' not in html
+    assert 'data-explorer-comparison' in html     # the view itself still works
+
+
+def test_no_share_dialog_in_a_shared_comparison(world, app):
+    share(world)
+    html = app.get('/datacomparison/embed/my-comparison', extra_environ=as_user(world['user'])).get_data(as_text=True)
+    assert 'shareButton' not in html and 'datacomparison-share' not in html
+    assert 'data-recipe' in html
+
+
+def test_snapshots_are_reported_as_unavailable_without_storage(world, resource_view, app, monkeypatch, ckan_config):
+    monkeypatch.delitem(ckan_config, 'ckan.storage_path')
+    html = app.get(view_url(world, resource_view), extra_environ=as_user(world['user'])).get_data(as_text=True)
+    config = json.loads(BeautifulSoup(html, 'html.parser').find(id='datacomparison-share')['data-config'])
+    assert config['snapshots'] is False

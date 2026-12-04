@@ -12,3 +12,7 @@
         {{ super() }}
     {% endif %}
 {% endblock %}
+
+{# a shared comparison is not shared again #}
+{% block share_button %}{% endblock %}
+{% block share_dialog %}{% endblock %}

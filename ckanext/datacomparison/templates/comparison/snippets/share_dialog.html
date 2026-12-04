@@ -1,0 +1,71 @@
+{#
+  The dialog to share the comparison which is currently shown, see js/share.js.
+
+  config - settings of the dialog, see helpers.get_share_config()
+#}
+{% asset 'datacomparison/share' %}
+
+<div id="datacomparison-share" data-config="{{ h.dump_json(config) }}">
+  <div class="join-modal-backdrop" id="share-backdrop" style="display: none;">
+    <div class="join-modal share-modal" role="dialog" aria-modal="true" aria-labelledby="share-heading">
+      <p class="join-modal-title" id="share-heading">{{ _('Share this comparison') }}</p>
+
+      <form id="share-form" novalidate>
+        <div class="join-modal-field">
+          <label for="share-title" class="required">{{ _('Title') }}</label>
+          <input type="text" id="share-title" class="rounded-input share-input" maxlength="200" required>
+        </div>
+        <div class="join-modal-field">
+          <label for="share-notes">{{ _('Description') }}</label>
+          <textarea id="share-notes" class="rounded-input share-input" rows="3"></textarea>
+        </div>
+        <div class="join-modal-field">
+          <label for="share-tags">{{ _('Tags (separated by commas)') }}</label>
+          <input type="text" id="share-tags" class="rounded-input share-input">
+        </div>
+        <div class="join-modal-field">
+          <label for="share-org">{{ _('Organization') }}</label>
+          <select id="share-org" class="join-modal-select">
+            <option value="">{{ _('No organization') }}</option>
+            {% for org in config.organizations %}
+              <option value="{{ org.id }}">{{ org.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <fieldset class="join-modal-field share-fieldset">
+          <legend>{{ _('Visibility') }}</legend>
+          <label><input type="radio" name="share-visibility" value="public" checked> {{ _('Public') }}</label>
+          <label><input type="radio" name="share-visibility" value="private" id="share-private"> {{ _('Private') }}</label>
+          <div class="share-hint" id="share-hint-visibility">
+            {{ _('A public comparison can only be based on public resources. A private comparison needs an organization.') }}
+          </div>
+        </fieldset>
+
+        <fieldset class="join-modal-field share-fieldset">
+          <legend>{{ _('Data') }}</legend>
+          <label><input type="radio" name="share-mode" value="snapshot" id="share-snapshot" checked>
+            {{ _('Snapshot') }} <span class="share-hint">{{ _('The current data is stored. It does not change if the resources change.') }}</span></label>
+          <label><input type="radio" name="share-mode" value="live" id="share-live">
+            {{ _('Live') }} <span class="share-hint">{{ _('The resources are loaded and joined each time the comparison is viewed.') }}</span></label>
+          <div class="share-hint" id="share-hint-snapshot" style="display: none;"></div>
+        </fieldset>
+
+        <div class="share-hint" id="share-hint-chart" style="display: none;">
+          {{ _('You have not generated a chart yet. The comparison will show the table without a preview.') }}
+        </div>
+
+        <div class="dx-error" id="share-error" role="alert" style="display: none;"></div>
+        <div class="share-success" id="share-success" role="status" style="display: none;">
+          {{ _('The comparison has been shared.') }}
+          <a id="share-link" href="#" target="_top">{{ _('Open the comparison') }}</a>
+        </div>
+
+        <div class="join-modal-btn-row">
+          <button type="button" id="share-cancel" class="join-modal-cancel font-bold py-1 px-3 rounded focus:outline-none focus:shadow-outline">{{ _('Close') }}</button>
+          <button type="submit" id="share-submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded focus:outline-none focus:shadow-outline">{{ _('Share') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -238,3 +238,55 @@ input:disabled {
   background-color: #fbeaea;
   color: #8a1f1f;
 }
+
+/* Share the comparison */
+.tab button.dx-share-button {
+  float: right;
+  margin-right: 0;
+  background-color: #2499e1;
+  color: #fff;
+}
+
+.tab button.dx-share-button:hover {
+  background-color: #1a78b3;
+}
+
+.share-modal {
+  width: 480px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.share-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 6px;
+}
+
+.share-fieldset {
+  padding: 0;
+}
+
+.share-fieldset legend {
+  padding: 0;
+  font-size: 0.75rem;
+}
+
+.share-fieldset label {
+  font-size: 0.875rem;
+}
+
+.share-hint {
+  color: #4a5568;
+  font-size: 0.75rem;
+  font-weight: normal;
+}
+
+.share-success {
+  margin: 0 0 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #9fd3a8;
+  border-radius: 8px;
+  background-color: #eaf7ec;
+  color: #1d5e2a;
+}

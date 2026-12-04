@@ -29,3 +29,11 @@ share-css:
   output: datacomparison/%(version)s_datacomparison-share.css
   contents:
     - css/datacomparison-share.css
+
+share:
+  output: datacomparison/%(version)s_datacomparison-share.js
+  extra:
+    preload:
+      - datacomparison/main
+  contents:
+    - js/share.js
