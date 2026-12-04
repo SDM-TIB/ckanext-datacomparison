@@ -227,39 +227,87 @@ const xAxis = document.getElementById('xAxis'),
 
 function setNumberRows(count) { document.getElementById('totalRows').innerText = 'Total rows: ' + count }
 
-function loadData() {
-    if ('api' in data_package['resources'][0]) {
-        fetch(data_package['resources'][0]['api'])
-            .then(res => res.json())
-            .then(data => {
-                let records = data.result.records;
-                for (let i = 0; i < records.length; i++) {
-                    const record = records[i];
-                    let values = Object.values(record);
-                    values.shift();
-                    data_.push(values)
-                    if (i === 0) { columns = Object.keys(record); }
-                }
-                columns.shift();  // removing the _id column
+/**
+ * Shows an error message above the table and the chart.
+ */
+function showError(message) {
+    const element = document.getElementById('comparisonError');
+    element.innerText = message;
+    element.style.display = 'block';
+}
 
-                updateUI();
-                height_searchBuilder = getHeight(document.getElementsByClassName('dtsb-group').item(0));
-            })
-            .catch(err => console.error(err));
+function handleError(err) {
+    console.error(err);
+    showError(err.message);
+}
+
+/**
+ * Fetches a URL and throws an error with a meaningful message if the request was not successful.
+ *
+ * @param url the URL to fetch
+ * @param description what is loaded, used for the error message, e.g., 'resource "B"'
+ */
+async function fetchResource(url, description) {
+    let response;
+    try {
+        response = await fetch(url);
+    } catch (e) {
+        throw new Error('The ' + description + ' could not be loaded. Please check your network connection.');
+    }
+    if (!response.ok) {
+        let reason = 'The server answered with the status ' + response.status + '.';
+        if (response.status === 401 || response.status === 403 || response.status === 404) {
+            reason = 'It does not exist anymore or you are not allowed to access it (status ' + response.status + ').';
+        }
+        throw new Error('The ' + description + ' could not be loaded. ' + reason);
+    }
+    return response;
+}
+
+/**
+ * Loads the data of the (first) resource into data_ and columns.
+ * The page is not modified, use showData() to display the data.
+ */
+async function loadBaseData() {
+    const resource = data_package['resources'][0];
+    data_ = [];
+    columns = null;
+
+    if ('api' in resource) {
+        const response = await fetchResource(resource['api'], 'resource');
+        const records = (await response.json()).result.records;
+        for (const record of records) {
+            let values = Object.values(record);
+            values.shift();  // removing the _id column
+            data_.push(values);
+        }
+        if (records.length > 0) {
+            columns = Object.keys(records[0]).slice(1);  // removing the _id column
+        } else {
+            columns = (resource['schema'] ? resource['schema']['fields'] : []).map(field => field['name']);
+        }
     } else {
-        fetch(data_package['resources'][0]['path'])
-            .then(res => res.text())
-            .then(data => {
-               data_ = Papa.parse(data, { skipEmptyLines: 'greedy' }).data;
-               columns = data_.shift();
-
-                updateUI();
-                height_searchBuilder = getHeight(document.getElementsByClassName('dtsb-group').item(0));
-            })
-            .catch(err => console.error(err));
+        const response = await fetchResource(resource['path'], 'resource');
+        data_ = Papa.parse(await response.text(), { skipEmptyLines: 'greedy' }).data;
+        columns = data_.shift();
     }
 }
-loadData();
+
+function showData() {
+    updateUI();
+    height_searchBuilder = getHeight(document.getElementsByClassName('dtsb-group').item(0));
+}
+
+function loadData() {
+    return loadBaseData().then(showData).catch(handleError);
+}
+
+// A stored comparison is restored by recipe.js, otherwise the data of the resource is shown
+if (data_explorer.dataset.recipe) {
+    applyRecipe(JSON.parse(data_explorer.dataset.recipe)).catch(handleError);
+} else {
+    loadData();
+}
 
 /**
  * Joins another resource to the data which is currently loaded.

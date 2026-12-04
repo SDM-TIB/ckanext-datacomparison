@@ -228,3 +228,13 @@ input:disabled {
   max-width: 120px;
   text-overflow: ellipsis;
 }
+
+/* Error message, e.g., if a resource could not be loaded */
+.dx-error {
+  margin: 0 0 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e3a3a3;
+  border-radius: 8px;
+  background-color: #fbeaea;
+  color: #8a1f1f;
+}

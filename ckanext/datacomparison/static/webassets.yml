@@ -14,6 +14,7 @@ main:
     - js/dataTables.bundle.min.js
     - js/papaparse.min.js
     - js/plotly.min.js
+    - js/recipe.js
     - js/dataexplorer.js
 
 comparison:
