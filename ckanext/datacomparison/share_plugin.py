@@ -2,7 +2,7 @@
 import ckan.plugins as p
 import ckan.plugins.toolkit as toolkit
 
-from ckanext.datacomparison import recipe
+from ckanext.datacomparison import logic, recipe
 
 
 class ComparisonSharePlugin(p.SingletonPlugin):
@@ -12,6 +12,8 @@ class ComparisonSharePlugin(p.SingletonPlugin):
     The type itself is defined by the ckanext-scheming schema schemas/comparison.yaml. Hence, scheming_datasets has to
     be enabled and the schema has to be added to scheming.dataset_schemas, see the README.
     """
+    p.implements(p.IActions)
+    p.implements(p.IAuthFunctions)
     p.implements(p.IConfigurer)
     p.implements(p.IValidators)
 
@@ -24,4 +26,16 @@ class ComparisonSharePlugin(p.SingletonPlugin):
     def get_validators(self):
         return {
             'datacomparison_config': recipe.datacomparison_config,
+        }
+
+    # IActions
+    def get_actions(self):
+        return {
+            'datacomparison_create': logic.datacomparison_create,
+        }
+
+    # IAuthFunctions
+    def get_auth_functions(self):
+        return {
+            'datacomparison_create': logic.datacomparison_create_auth,
         }

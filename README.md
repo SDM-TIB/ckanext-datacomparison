@@ -50,6 +50,14 @@ The field `comparison_config` is required, though.
 A comparison can be based on public and private resources.
 A **public comparison cannot be based on private resources**, this is checked whenever a comparison is created or updated.
 
+Comparisons are created with the action `datacomparison_create` (see its docstring for the parameters), the Share button of the view uses it.
+A comparison is either
+
+- a **snapshot**: the joined data is stored as the resource `snapshot.csv` of the comparison. It does not change if the original resources change. This requires `ckan.storage_path` to be configured, the size is limited by `ckan.max_resource_size`.
+- or **live**: only the description of the comparison is stored, the resources are loaded and joined each time the comparison is viewed.
+
+If a thumbnail of the chart is given, it is stored as the resource `thumbnail.png`.
+
 ## Development
 
 **Prerequisites:**
