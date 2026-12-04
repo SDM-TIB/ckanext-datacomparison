@@ -30,6 +30,26 @@ pip install -r ./ckanext-datacomparison/requirements.txt
 
 Afterward, add `datacomparison_view` and/or `datacomparison_explorer_view` to the plugins in your `ckan.ini`.
 
+## Sharing Comparisons
+
+The plugin `datacomparison_share` allows to share a prepared comparison, i.e., the joined resources, the table filters, and the chart.
+A shared comparison is a dataset of the type `comparison` which is defined by a [ckanext-scheming](https://github.com/ckan/ckanext-scheming) schema.
+Hence, `scheming_datasets` is required.
+
+Add the plugin and the schema to your `ckan.ini`:
+
+```ini
+ckan.plugins = ... scheming_datasets datacomparison_view datacomparison_explorer_view datacomparison_share
+scheming.dataset_schemas = ... ckanext.datacomparison:schemas/comparison.yaml
+```
+
+The first entry of `scheming.dataset_schemas` has to remain the schema of your regular datasets.
+The fields of the schema, e.g., to add a license, can be changed by pointing `scheming.dataset_schemas` to a modified copy of `schemas/comparison.yaml`.
+The field `comparison_config` is required, though.
+
+A comparison can be based on public and private resources.
+A **public comparison cannot be based on private resources**, this is checked whenever a comparison is created or updated.
+
 ## Development
 
 **Prerequisites:**

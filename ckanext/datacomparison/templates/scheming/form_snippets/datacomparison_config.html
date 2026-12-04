@@ -1,0 +1,15 @@
+{#
+  The configuration of a comparison is created by the Data Comparison view (Share button) and cannot be edited by hand.
+  The field has to be part of the form, though, since the dataset is replaced by the submitted data on update.
+#}
+{% set value = data[field.field_name] %}
+{% if value %}
+  <input type="hidden" name="{{ field.field_name }}" value="{{ value if value is string else h.dump_json(value) }}">
+{% else %}
+  <div class="alert alert-info">
+    {{ _('Comparisons are created with the "Share" button of the Data Comparison view of a resource.') }}
+  </div>
+{% endif %}
+{% if errors[field.field_name] %}
+  <div class="alert alert-danger error-block">{{ errors[field.field_name] | join(' ') }}</div>
+{% endif %}

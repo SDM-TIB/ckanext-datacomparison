@@ -66,7 +66,9 @@ setup(
     # installed, specify them here.  If using Python 2.6 or less, then these
     # have to be included in MANIFEST.in as well.
     include_package_data=True,
-    package_data={'ckanext.datacomparison': ['static/*', 'templates/*']},
+    package_data={'ckanext.datacomparison': [
+        'static/*', 'static/*/*', 'templates/*', 'templates/*/*', 'templates/*/*/*', 'schemas/*'
+    ]},
 
     # Although 'package_data' is the preferred approach, in some case you may
     # need to place data files outside of your packages.
@@ -81,6 +83,7 @@ setup(
         [ckan.plugins]
         datacomparison_view=ckanext.datacomparison.plugin:DataComparisonView
         datacomparison_explorer_view=ckanext.datacomparison.plugin:DataExplorerView
+        datacomparison_share=ckanext.datacomparison.share_plugin:ComparisonSharePlugin
 
         [babel.extractors]
         ckan = ckan.lib.extract:extract_ckan

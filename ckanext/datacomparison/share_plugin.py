@@ -1,0 +1,27 @@
+# -*- coding: utf-8 -*-
+import ckan.plugins as p
+import ckan.plugins.toolkit as toolkit
+
+from ckanext.datacomparison import recipe
+
+
+class ComparisonSharePlugin(p.SingletonPlugin):
+    """
+    Share a prepared comparison (joined resources, table filters and chart) as a dataset of the type 'comparison'.
+
+    The type itself is defined by the ckanext-scheming schema schemas/comparison.yaml. Hence, scheming_datasets has to
+    be enabled and the schema has to be added to scheming.dataset_schemas, see the README.
+    """
+    p.implements(p.IConfigurer)
+    p.implements(p.IValidators)
+
+    # IConfigurer
+    def update_config(self, config_):
+        toolkit.add_template_directory(config_, 'templates')
+        toolkit.add_resource('static', 'datacomparison')
+
+    # IValidators
+    def get_validators(self):
+        return {
+            'datacomparison_config': recipe.datacomparison_config,
+        }

@@ -1,0 +1,57 @@
+scheming_version: 2
+dataset_type: comparison
+about: A shared comparison of resources including the table filters and the chart.
+about_url: https://github.com/SDM-TIB/ckanext-datacomparison
+
+# Comparisons are created with the "Share" button of the Data Comparison view of a resource.
+# Therefore, the comparison itself (comparison_config) is not editable in the form.
+
+dataset_fields:
+
+- field_name: title
+  label: Title
+  preset: title
+  form_placeholder: Name of the comparison
+
+- field_name: name
+  label: URL
+  preset: dataset_slug
+  form_placeholder: eg. my-comparison
+
+- field_name: notes
+  label: Description
+  form_snippet: markdown.html
+  form_placeholder: What does this comparison show?
+
+- field_name: tag_string
+  label: Tags
+  preset: tag_string_autocomplete
+  form_placeholder: eg. economy, health
+
+- field_name: owner_org
+  label: Organization
+  preset: dataset_organization
+
+- field_name: comparison_config
+  label: Comparison
+  validators: not_empty datacomparison_config
+  form_snippet: datacomparison_config.html
+  display_snippet: null
+
+resource_fields:
+
+- field_name: url
+  label: URL
+  preset: resource_url_upload
+
+- field_name: name
+  label: Name
+  form_placeholder: eg. snapshot.csv
+
+- field_name: description
+  label: Description
+  form_snippet: markdown.html
+
+- field_name: format
+  label: Format
+  preset: resource_format_autocomplete
