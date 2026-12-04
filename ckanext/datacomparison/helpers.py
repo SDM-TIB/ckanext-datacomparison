@@ -1,0 +1,106 @@
+# -*- coding: utf-8 -*-
+import ckan.model as model
+import ckan.plugins.toolkit as tk
+
+from ckanext.datacomparison import recipe as recipes
+from ckanext.datacomparison.logic import SNAPSHOT_NAME, THUMBNAIL_NAME, snapshots_available, max_snapshot_size
+
+
+def user_context():
+    """The user whose permissions decide what is shown."""
+    return {'user': tk.g.user, 'auth_user_obj': getattr(tk.g, 'userobj', None)}
+
+
+def get_recipe(pkg):
+    """Returns the parsed recipe of a comparison or None if it is missing or invalid."""
+    try:
+        return recipes.parse_recipe(pkg.get('comparison_config'))
+    except recipes.RecipeError:
+        return None
+
+
+def _resource(pkg, name):
+    return next((r for r in pkg.get('resources', []) if r.get('name') == name), None)
+
+
+def get_snapshot_resource(pkg):
+    return _resource(pkg, SNAPSHOT_NAME)
+
+
+def get_thumbnail_url(pkg):
+    """
+    Returns the URL of the thumbnail of a comparison or None. The URL is built from the IDs since the dictionaries of
+    search results do not necessarily contain the full download URL of uploaded files.
+    """
+    resource = _resource(pkg, THUMBNAIL_NAME)
+    if resource is None:
+        return None
+    try:
+        return tk.h.url_for('{}_resource.download'.format(pkg['type']), id=pkg['id'], resource_id=resource['id'],
+                            filename=resource['url'].rsplit('/', 1)[-1])
+    except Exception:
+        return resource['url']
+
+
+def get_problems(pkg):
+    """
+    Returns the messages explaining why a comparison cannot be shown to the current user.
+
+    Only live comparisons can have problems, since they load the original resources every time they are viewed. A
+    snapshot contains its data.
+    """
+    recipe = get_recipe(pkg)
+    if recipe is None:
+        return [tk._('The configuration of this comparison is invalid.')]
+    if recipe['mode'] == recipes.MODE_SNAPSHOT:
+        if get_snapshot_resource(pkg) is None:
+            return [tk._('The data of this snapshot is missing.')]
+        return []
+    problems = recipes.check_sources(recipe, bool(pkg.get('private')), user_context())
+    return [recipes.viewer_message(problem) for problem in problems]
+
+
+def _resource_link(resource):
+    package = resource.package
+    try:
+        return tk.h.url_for('{}_resource.read'.format(package.type), id=package.name, resource_id=resource.id)
+    except Exception:  # unknown endpoint for exotic package types
+        return '/dataset/{}/resource/{}'.format(package.name, resource.id)
+
+
+def get_sources(pkg):
+    """
+    Returns the resources the comparison is based on and which the current user may see.
+
+    :return: list of dicts with the keys label, title, url
+    """
+    recipe = get_recipe(pkg)
+    if recipe is None:
+        return []
+    sources, seen = [], set()
+    for source in recipes.iter_sources(recipe):
+        resource_id = source['resource_id']
+        if not resource_id or resource_id in seen:
+            continue
+        seen.add(resource_id)
+        if recipes.source_status(resource_id, bool(pkg.get('private')), user_context()) is not None:
+            continue
+        resource = model.Resource.get(resource_id)
+        sources.append({
+            'label': source['label'],
+            'title': '{}: {}'.format(resource.package.title or resource.package.name, resource.name or resource.id),
+            'url': _resource_link(resource),
+        })
+    return sources
+
+
+def get_helpers():
+    return {
+        'datacomparison_recipe': get_recipe,
+        'datacomparison_snapshot_resource': get_snapshot_resource,
+        'datacomparison_thumbnail_url': get_thumbnail_url,
+        'datacomparison_problems': get_problems,
+        'datacomparison_sources': get_sources,
+        'datacomparison_snapshots_available': snapshots_available,
+        'datacomparison_max_snapshot_size': max_snapshot_size,
+    }

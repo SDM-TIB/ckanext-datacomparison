@@ -1,0 +1,209 @@
+# -*- coding: utf-8 -*-
+import base64
+import html as htmllib
+import json
+
+import pytest
+from bs4 import BeautifulSoup
+
+import ckan.model as model
+import ckan.plugins.toolkit as tk
+from ckan.tests import factories, helpers
+
+PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'0' * 64).decode()
+CSV = 'country,pop (A),area (B)\nDE,83,357\n'
+
+
+def recipe(base_id, join_id=None, mode='snapshot'):
+    return {
+        'version': 1, 'mode': mode,
+        'base': {'resource_id': base_id, 'label': 'A'},
+        'joins': [{'label': 'B', 'url': 'https://example.org/stale-url.csv', 'resource_id': join_id,
+                   'col_old': 'country', 'col_new': 'Country'}],
+        'table': {'search': '', 'searchBuilder': None},
+        'chart': {'type': 'line', 'x': 'country', 'y': ['pop (A)'], 'log': False, 'filtered': False},
+    }
+
+
+@pytest.fixture
+def world(clean_db, monkeypatch, ckan_config, tmp_path):
+    monkeypatch.setitem(ckan_config, 'ckan.storage_path', str(tmp_path))
+    user = factories.User()
+    org = factories.Organization(users=[{'name': user['name'], 'capacity': 'admin'}])
+    ds_a = factories.Dataset(title='Dataset A')
+    res_a = factories.Resource(package_id=ds_a['id'], url='https://example.org/a.csv', name='a.csv')
+    ds_b = factories.Dataset(title='Dataset B')
+    res_b = factories.Resource(package_id=ds_b['id'], url='https://example.org/b-new.csv', name='b.csv')
+    return dict(user=user, org=org, res_a=res_a, res_b=res_b, ds_b=ds_b)
+
+
+def share(world, **kwargs):
+    data = {'title': 'My comparison', 'config': recipe(world['res_a']['id'], world['res_b']['id']),
+            'snapshot': CSV, 'thumbnail': PNG}
+    data.update(kwargs)
+    return helpers.call_action('datacomparison_create', context={'user': world['user']['name']}, **data)
+
+
+def make_private(dataset_id):
+    model.Package.get(dataset_id).private = True
+    model.Session.commit()
+
+
+def explorer_data(response):
+    element = BeautifulSoup(response.get_data(as_text=True), 'html.parser').find(id='data-explorer-comparison')
+    recipe_attr = element.get('data-recipe')
+    return json.loads(element['data-datapackage']), json.loads(recipe_attr) if recipe_attr else None
+
+
+def as_user(user):
+    return {'REMOTE_USER': user['name']}
+
+
+def test_page_of_a_snapshot(world, app):
+    cmp_ = share(world)
+    response = app.get(cmp_['url'])
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    soup = BeautifulSoup(html, 'html.parser')
+
+    iframe = soup.find('iframe', class_='datacomparison-embed')
+    assert iframe['src'] == '/datacomparison/embed/my-comparison'
+    assert 'Snapshot' in html and 'does not change' in html
+    assert soup.find('a', href=lambda h: h and h.endswith('/snapshot.csv'))   # download of the data
+    sources = {a.text: a['href'] for a in soup.select('.datacomparison-sources a')}
+    assert 'Dataset A: a.csv' in sources and 'Dataset B: b.csv' in sources
+    assert soup.find('a', href='/comparison/')                                # entry in the navigation
+    # no list of resources of regular datasets
+    assert 'thumbnail.png' not in html
+
+
+def test_embedded_explorer_of_a_snapshot_uses_the_file(world, app):
+    share(world)
+    datapackage, rec = explorer_data(app.get('/datacomparison/embed/my-comparison'))
+    resource = datapackage['resources'][0]
+    assert resource['name'] == 'snapshot.csv'
+    assert 'api' not in resource and resource['path'].endswith('/snapshot.csv')   # never the (limited) DataStore API
+    assert rec['mode'] == 'snapshot' and rec['chart']['x'] == 'country'
+
+
+def test_snapshot_in_the_datastore_still_uses_the_file(world, app):
+    cmp_ = share(world)
+    snapshot_id = next(r['id'] for r in cmp_['resources'] if r['name'] == 'snapshot.csv')
+    helpers.call_action('resource_patch', context={'ignore_auth': True}, id=snapshot_id, datastore_active=True)
+    datapackage, _ = explorer_data(app.get('/datacomparison/embed/my-comparison'))
+    assert 'api' not in datapackage['resources'][0]
+
+
+def test_embedded_explorer_of_a_live_comparison(world, app):
+    share(world, config=recipe(world['res_a']['id'], world['res_b']['id'], mode='live'), snapshot=None)
+    datapackage, rec = explorer_data(app.get('/datacomparison/embed/my-comparison'))
+    assert datapackage['resources'][0]['id'] == world['res_a']['id']
+    # the URL is resolved from the resource, the stored one is outdated
+    assert rec['joins'][0]['url'] == 'https://example.org/b-new.csv'
+
+
+def test_live_comparison_of_a_source_which_became_private(world, app):
+    cmp_ = share(world, config=recipe(world['res_a']['id'], world['res_b']['id'], mode='live'), snapshot=None)
+    make_private(world['ds_b']['id'])
+
+    page = htmllib.unescape(app.get(cmp_['url']).get_data(as_text=True))
+    assert 'is public but based on the private resource "B"' in page
+    assert 'datacomparison-embed' not in page
+
+    embed = app.get('/datacomparison/embed/my-comparison')
+    assert 'private resource "B"' in htmllib.unescape(embed.get_data(as_text=True))
+    assert 'data-datapackage' not in embed.get_data(as_text=True)
+
+
+def test_snapshot_does_not_depend_on_its_sources(world, app):
+    cmp_ = share(world)
+    helpers.call_action('resource_delete', context={'ignore_auth': True}, id=world['res_b']['id'])
+    datapackage, rec = explorer_data(app.get('/datacomparison/embed/my-comparison'))
+    assert datapackage['resources'][0]['name'] == 'snapshot.csv'
+    sources = BeautifulSoup(app.get(cmp_['url']).get_data(as_text=True), 'html.parser').select('.datacomparison-sources a')
+    assert [a.text for a in sources] == ['Dataset A: a.csv']       # deleted sources are not linked
+
+
+def test_deleted_source_of_a_live_comparison(world, app):
+    cmp_ = share(world, config=recipe(world['res_a']['id'], world['res_b']['id'], mode='live'), snapshot=None)
+    helpers.call_action('resource_delete', context={'ignore_auth': True}, id=world['res_b']['id'])
+    assert 'does not exist anymore' in app.get(cmp_['url']).get_data(as_text=True)
+
+
+def test_private_comparison_is_only_visible_for_members(world, app):
+    private = factories.Dataset(owner_org=world['org']['id'], private=True)
+    private_res = factories.Resource(package_id=private['id'], url='https://example.org/p.csv')
+    cmp_ = share(world, config=recipe(private_res['id'], mode='live'), snapshot=None,
+                 private=True, owner_org=world['org']['id'])
+
+    assert app.get(cmp_['url'], extra_environ=as_user(world['user'])).status_code == 200
+    assert app.get('/datacomparison/embed/my-comparison', extra_environ=as_user(world['user'])).status_code == 200
+    assert app.get('/datacomparison/embed/my-comparison', status=403).status_code == 403
+    assert app.get('/datacomparison/embed/my-comparison',
+                   extra_environ=as_user(factories.User()), status=403).status_code == 403
+
+
+def test_embed_only_for_comparisons(world, app):
+    assert app.get('/datacomparison/embed/' + world['res_a']['package_id'], status=404).status_code == 404
+    assert app.get('/datacomparison/embed/unknown', status=404).status_code == 404
+
+
+def test_list_of_comparisons(world, app):
+    response = app.get('/comparison/')
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'Comparisons are created with the' in html
+    assert 'Add Dataset' not in html
+
+
+def test_navigation_on_regular_pages(world, app):
+    html = app.get('/dataset/').get_data(as_text=True)
+    soup = BeautifulSoup(html, 'html.parser')
+    nav = [(a.text.strip(), a['href']) for a in soup.select('header a') if a.get('href') in ('/dataset/', '/comparison/')]
+    assert ('Datasets', '/dataset/') in nav and ('Comparisons', '/comparison/') in nav
+
+
+def test_dataset_pages_are_not_affected(world, app):
+    html = app.get('/dataset/' + world['res_a']['package_id']).get_data(as_text=True)
+    assert 'datacomparison-embed' not in html
+    assert 'a.csv' in html          # the resource list
+
+
+def test_list_item_with_thumbnail(world, app):
+    cmp_ = share(world)
+    with app.flask_app.test_request_context():
+        html = tk.render('snippets/package_item.html', extra_vars={'package': cmp_})
+    soup = BeautifulSoup(html, 'html.parser')
+    image = soup.find('img', class_='datacomparison-thumbnail')
+    assert '/resource/' in image['src'] and image['src'].endswith('/thumbnail.png')
+    assert 'Snapshot' in soup.find(class_='datacomparison-badge').text
+    assert app.get(image['src']).status_code == 200
+
+
+def test_list_item_of_a_dataset_is_unchanged(world, app):
+    dataset = helpers.call_action('package_show', id=world['res_a']['package_id'])
+    with app.flask_app.test_request_context():
+        html = tk.render('snippets/package_item.html', extra_vars={'package': dataset})
+    assert 'datacomparison' not in html
+
+
+def test_edit_form_keeps_config_and_snapshot(world, app):
+    cmp_ = share(world)
+    client = app.test_client()      # one client for both requests: the CSRF token belongs to the session
+    environ = as_user(world['user'])
+    response = client.get('/comparison/edit/my-comparison', environ_overrides=environ, follow_redirects=False)
+    soup = BeautifulSoup(response.get_data(as_text=True), 'html.parser')
+    form = soup.find('form', id='dataset-edit')
+    data = {i['name']: i.get('value', '') for i in form.find_all('input') if i.get('name')}
+    data['title'] = 'Renamed comparison'
+    data['notes'] = form.find('textarea', attrs={'name': 'notes'}).text
+    data['save'] = ''
+    assert json.loads(data['comparison_config'])['mode'] == 'snapshot'
+    result = client.post('/comparison/edit/my-comparison', data=data, environ_overrides=environ,
+                         follow_redirects=False)
+    assert result.status_code == 302       # redirect to the page of the comparison
+
+    shown = helpers.call_action('package_show', id=cmp_['id'])
+    assert shown['title'] == 'Renamed comparison'
+    assert json.loads(shown['comparison_config'])['base']['resource_id'] == world['res_a']['id']
+    assert {r['name'] for r in shown['resources']} == {'snapshot.csv', 'thumbnail.png'}

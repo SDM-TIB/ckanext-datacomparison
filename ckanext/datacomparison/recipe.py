@@ -207,6 +207,10 @@ def source_status(resource_id, comparison_is_private, user_context):
     if package is None or package.state != 'active':
         return STATUS_MISSING
 
+    if package.private and not comparison_is_private:
+        # independent of the permissions of the user: the comparison must not be public
+        return STATUS_PRIVATE
+
     user = user_context.get('user')
     context = {
         'model': model,
@@ -217,8 +221,6 @@ def source_status(resource_id, comparison_is_private, user_context):
     }
     if not authz.is_authorized_boolean('resource_show', context, {'id': resource.id}):
         return STATUS_FORBIDDEN
-    if package.private and not comparison_is_private:
-        return STATUS_PRIVATE
     return None
 
 
@@ -295,3 +297,15 @@ def datacomparison_config(key, data, errors, context):
         raise tk.Invalid(' '.join(problem_message(problem) for problem in problems))
 
     data[key] = json.dumps(recipe)
+
+
+def viewer_message(problem):
+    """The message for somebody who views a comparison which cannot be shown, i.e., who is not its author."""
+    if problem.status == STATUS_PRIVATE:
+        return tk._('This comparison cannot be shown. It is public but based on the private resource "{label}". '
+                    'Please contact the author of the comparison.').format(label=problem.label)
+    if problem.status == STATUS_FORBIDDEN:
+        return tk._('This comparison cannot be shown. You are not allowed to access the resource "{label}" it is '
+                    'based on.').format(label=problem.label)
+    return tk._('This comparison cannot be shown. The resource "{label}" it is based on does not exist anymore.'
+                ).format(label=problem.label)

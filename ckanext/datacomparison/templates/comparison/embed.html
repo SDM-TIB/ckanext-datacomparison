@@ -1,0 +1,14 @@
+{#
+  The explorer showing a shared comparison. It is embedded in the page of the comparison, like resource views are
+  embedded in the page of a resource: the explorer brings its own CSS which must not affect the pages of CKAN.
+#}
+{% extends "dataexplorer.jinja2" %}
+
+{% block page %}
+    {% if error %}
+        {% asset 'datacomparison/main-css' %}
+        <div class="dx-error" role="alert" style="display: block;">{{ error }}</div>
+    {% else %}
+        {{ super() }}
+    {% endif %}
+{% endblock %}

@@ -58,6 +58,10 @@ A comparison is either
 
 If a thumbnail of the chart is given, it is stored as the resource `thumbnail.png`.
 
+The comparisons are listed at `/comparison/` and the plugin adds the entry *Comparisons* to the main navigation by overriding the block `header_site_navigation_tabs` of `header.html`.
+If your theme overrides this block as well, add the entry `('comparison.search', _('Comparisons'))` there.
+The page of a comparison embeds the explorer using an iframe (`/datacomparison/embed/<name>`), like CKAN does for resource views.
+
 ## Development
 
 **Prerequisites:**

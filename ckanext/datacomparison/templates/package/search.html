@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{% block page_primary_action %}
+  {% if dataset_type == 'comparison' %}
+    <p class="datacomparison-hint">
+      {{ _('Comparisons are created with the "Share" button of the Data Comparison view of a resource.') }}
+    </p>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

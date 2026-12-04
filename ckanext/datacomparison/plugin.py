@@ -107,6 +107,33 @@ def in_list(list_possible_values):
     return validate
 
 
+def build_datapackage(resource, use_datastore=True):
+    """
+    Creates the data package the JavaScript of the views works on.
+
+    :param resource: resource dict
+    :param use_datastore: if False, the file of the resource is used even if the resource is in the DataStore. The
+        DataStore API only returns a limited number of rows by default.
+    """
+    resource.update({
+        'title': resource['name'],
+        'path': resource['url'],
+    })
+
+    if use_datastore and resource.get('datastore_active'):
+        schema = datastore_fields_to_schema(resource)
+        resource.update({
+            'schema': {'fields': schema},
+            'api': url_for('api.action', ver=3, logic_function='datastore_search',
+                           resource_id=resource['id'], _external=True),
+        })
+
+    return {
+        'api': url_for('api.action', ver=3, logic_function='resource_search', _external=True),
+        'resources': [resource]
+    }
+
+
 class BaseViewMixin:
 
     # IConfigurer
@@ -116,23 +143,7 @@ class BaseViewMixin:
         toolkit.add_resource('static', 'datacomparison')
 
     def setup_template_variables(self, context, data_dict):
-        data_dict['resource'].update({
-            'title': data_dict['resource']['name'],
-            'path': data_dict['resource']['url'],
-        })
-
-        if data_dict['resource'].get('datastore_active'):
-            schema = datastore_fields_to_schema(data_dict['resource'])
-            data_dict['resource'].update({
-                'schema': {'fields': schema},
-                'api': url_for('api.action', ver=3, logic_function='datastore_search',
-                               resource_id=data_dict['resource']['id'], _external=True),
-            })
-
-        return {
-            'api': url_for('api.action', ver=3, logic_function='resource_search', _external=True),
-            'resources': [data_dict['resource']]
-        }
+        return build_datapackage(data_dict['resource'])
 
     def can_view(self, data_dict):
         resource = data_dict['resource']

@@ -1,0 +1,13 @@
+{#
+  Comparisons show the explorer instead of the list of resources. ckanext-scheming always uses its own read template
+  (which extends this one), hence, the page is adjusted here for all other plugins to work as before.
+#}
+{% ckan_extends %}
+
+{% block package_resources %}
+  {% if pkg.type == 'comparison' %}
+    {% snippet 'comparison/snippets/comparison.html', pkg=pkg %}
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

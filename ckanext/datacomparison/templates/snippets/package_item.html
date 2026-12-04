@@ -1,0 +1,21 @@
+{% ckan_extends %}
+
+{% block resources %}
+  {% if package.type == 'comparison' %}
+    {% asset 'datacomparison/share-css' %}
+    {% set recipe = h.datacomparison_recipe(package) %}
+    {% set thumbnail = h.datacomparison_thumbnail_url(package) %}
+    <div class="datacomparison-item">
+      {% if thumbnail %}
+        <a href="{{ h.url_for('%s.read' % package.type, id=package.name) }}">
+          <img class="datacomparison-thumbnail" src="{{ thumbnail }}" alt="" loading="lazy">
+        </a>
+      {% endif %}
+      {% if recipe %}
+        <span class="datacomparison-badge">{{ _('Snapshot') if recipe.mode == 'snapshot' else _('Live') }}</span>
+      {% endif %}
+    </div>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

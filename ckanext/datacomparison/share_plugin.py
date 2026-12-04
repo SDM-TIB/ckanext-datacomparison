@@ -2,7 +2,7 @@
 import ckan.plugins as p
 import ckan.plugins.toolkit as toolkit
 
-from ckanext.datacomparison import logic, recipe
+from ckanext.datacomparison import helpers, logic, recipe, views
 
 
 class ComparisonSharePlugin(p.SingletonPlugin):
@@ -14,7 +14,9 @@ class ComparisonSharePlugin(p.SingletonPlugin):
     """
     p.implements(p.IActions)
     p.implements(p.IAuthFunctions)
+    p.implements(p.IBlueprint)
     p.implements(p.IConfigurer)
+    p.implements(p.ITemplateHelpers)
     p.implements(p.IValidators)
 
     # IConfigurer
@@ -39,3 +41,11 @@ class ComparisonSharePlugin(p.SingletonPlugin):
         return {
             'datacomparison_create': logic.datacomparison_create_auth,
         }
+
+    # IBlueprint
+    def get_blueprint(self):
+        return views.blueprint
+
+    # ITemplateHelpers
+    def get_helpers(self):
+        return helpers.get_helpers()

@@ -1,0 +1,53 @@
+{#
+  The content of the page of a comparison: how the data was created, the comparison itself, and the sources.
+
+  pkg - the comparison
+#}
+{% asset 'datacomparison/share-css' %}
+{% set recipe = h.datacomparison_recipe(pkg) %}
+{% set snapshot = h.datacomparison_snapshot_resource(pkg) %}
+{% set problems = h.datacomparison_problems(pkg) %}
+
+<section class="datacomparison">
+  {% if recipe %}
+    <p class="datacomparison-mode">
+      {% if recipe.mode == 'snapshot' %}
+        <strong>{{ _('Snapshot') }}</strong>
+        {% if snapshot %}
+          {{ _('The data was stored on %(date)s. It does not change if the original resources change.',
+               date=h.render_datetime(snapshot.created, with_hours=True)) }}
+        {% endif %}
+      {% else %}
+        <strong>{{ _('Live') }}</strong>
+        {{ _('The original resources are loaded each time this comparison is viewed. It changes with them.') }}
+      {% endif %}
+    </p>
+  {% endif %}
+
+  {% if problems %}
+    <div class="alert alert-danger" role="alert">
+      {% for problem in problems %}<p class="datacomparison-problem">{{ problem }}</p>{% endfor %}
+    </div>
+  {% else %}
+    <iframe class="datacomparison-embed" title="{{ pkg.title or pkg.name }}" loading="lazy"
+            src="{{ h.url_for('datacomparison_share.embed', id=pkg.name) }}"></iframe>
+  {% endif %}
+
+  {% set sources = h.datacomparison_sources(pkg) %}
+  {% if sources %}
+    <h3 class="datacomparison-heading">{{ _('Based on') }}</h3>
+    <ul class="datacomparison-sources">
+      {% for source in sources %}
+        <li>{{ source.label }}: <a href="{{ source.url }}">{{ source.title }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if snapshot %}
+    <p class="datacomparison-download">
+      <a class="btn btn-default btn-secondary" href="{{ snapshot.url }}" download>
+        <i class="fa fa-download"></i> {{ _('Download the data of the snapshot (CSV)') }}
+      </a>
+    </p>
+  {% endif %}
+</section>

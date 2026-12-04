@@ -82,7 +82,7 @@
         </div>
     </div>
 
-   <div class="data-explorer" id="data-explorer-comparison" data-datapackage="{{ h.dump_json({ "api": api, "resources": resources }) }}"> </div>
+   <div class="data-explorer" id="data-explorer-comparison" data-datapackage="{{ h.dump_json({ "api": api, "resources": resources }) }}"{% if recipe is defined and recipe %} data-recipe="{{ h.dump_json(recipe) }}"{% endif %}> </div>
 
 {% endblock %}
 

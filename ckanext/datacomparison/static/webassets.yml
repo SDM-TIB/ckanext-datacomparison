@@ -24,3 +24,8 @@ comparison:
       - datacomparison/main
   contents:
     - js/datacomparison.js
+
+share-css:
+  output: datacomparison/%(version)s_datacomparison-share.css
+  contents:
+    - css/datacomparison-share.css
