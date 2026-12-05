@@ -35,7 +35,8 @@ def prepare_embed(pkg):
                 url = _show_resource(step['resource_id']).get('url')
                 if url and '_datastore_only_resource' not in url:
                     step['url'] = url
-    return {'api': datapackage['api'], 'resources': datapackage['resources'], 'recipe': recipe}
+    return {'api': datapackage['api'], 'resources': datapackage['resources'], 'max_rows': datapackage['max_rows'],
+            'recipe': recipe}
 
 
 @blueprint.route('/embed/<id>')

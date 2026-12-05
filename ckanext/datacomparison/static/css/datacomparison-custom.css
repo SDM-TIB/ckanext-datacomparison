@@ -229,6 +229,16 @@ input:disabled {
   text-overflow: ellipsis;
 }
 
+/* Warning, e.g., if not all rows of a resource are loaded */
+.dx-warning {
+  margin: 0 0 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e6cf8a;
+  border-radius: 8px;
+  background-color: #fdf6dc;
+  color: #6b5200;
+}
+
 /* Error message, e.g., if a resource could not be loaded */
 .dx-error {
   margin: 0 0 1rem 0;

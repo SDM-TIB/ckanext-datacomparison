@@ -5,6 +5,7 @@
 
     {% block comparison %}{% endblock %}
 
+    <div class="dx-warning" id="comparisonWarning" role="status" style="display: none;"></div>
     <div class="dx-error" id="comparisonError" role="alert" style="display: none;"></div>
 
     <div class="total-rows" id="totalRows"></div>
@@ -93,7 +94,7 @@
        {% endif %}
    {% endblock %}
 
-   <div class="data-explorer" id="data-explorer-comparison" data-datapackage="{{ h.dump_json({ "api": api, "resources": resources }) }}"{% if recipe is defined and recipe %} data-recipe="{{ h.dump_json(recipe) }}"{% endif %}> </div>
+   <div class="data-explorer" id="data-explorer-comparison" data-datapackage="{{ h.dump_json({ "api": api, "resources": resources, "max_rows": max_rows | default(none) }) }}"{% if recipe is defined and recipe %} data-recipe="{{ h.dump_json(recipe) }}"{% endif %}> </div>
 
 {% endblock %}
 

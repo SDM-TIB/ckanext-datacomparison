@@ -107,6 +107,21 @@ def in_list(list_possible_values):
     return validate
 
 
+DEFAULT_MAX_ROWS = 100000
+
+
+def max_rows():
+    """
+    The maximum number of rows of a resource in the DataStore which are loaded. The rows are kept and joined in the
+    browser, so there has to be a limit (config option ckanext.datacomparison.max_rows).
+    """
+    try:
+        value = int(toolkit.config.get('ckanext.datacomparison.max_rows', DEFAULT_MAX_ROWS))
+    except (TypeError, ValueError):
+        return DEFAULT_MAX_ROWS
+    return value if value > 0 else DEFAULT_MAX_ROWS
+
+
 def build_datapackage(resource, use_datastore=True):
     """
     Creates the data package the JavaScript of the views works on.
@@ -130,7 +145,8 @@ def build_datapackage(resource, use_datastore=True):
 
     return {
         'api': url_for('api.action', ver=3, logic_function='resource_search', _external=True),
-        'resources': [resource]
+        'resources': [resource],
+        'max_rows': max_rows(),
     }
 
 

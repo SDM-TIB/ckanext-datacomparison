@@ -30,6 +30,17 @@ pip install -r ./ckanext-datacomparison/requirements.txt
 
 Afterward, add `datacomparison_view` and/or `datacomparison_explorer_view` to the plugins in your `ckan.ini`.
 
+## Configuration
+
+The data of resources in the DataStore is loaded into the browser, joined there, and shown in the table.
+It is loaded in pages since the DataStore API only returns a limited number of rows per request.
+The number of rows which are loaded for a resource is limited, if there are more rows, a warning says so.
+The default limit is 100000 rows and can be changed in your `ckan.ini`:
+
+```ini
+ckanext.datacomparison.max_rows = 100000
+```
+
 ## Sharing Comparisons
 
 The plugin `datacomparison_share` allows to share a prepared comparison, i.e., the joined resources, the table filters, and the chart.

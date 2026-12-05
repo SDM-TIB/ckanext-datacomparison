@@ -21,7 +21,8 @@
           snapshotRadio = document.getElementById('share-snapshot'),
           liveRadio = document.getElementById('share-live'),
           snapshotHint = document.getElementById('share-hint-snapshot'),
-          chartHint = document.getElementById('share-hint-chart');
+          chartHint = document.getElementById('share-hint-chart'),
+          truncatedHint = document.getElementById('share-hint-truncated');
 
     let csv = null;  // the data of a snapshot
 
@@ -91,6 +92,14 @@
         updateSnapshotAvailability();
         updateVisibility();
         chartHint.style.display = lastChartConfig === null ? 'block' : 'none';
+        if (rowsNotLoaded === null) {
+            truncatedHint.style.display = 'none';
+        } else {
+            truncatedHint.innerText = 'Only the first ' + rowsNotLoaded.loaded.toLocaleString('en') + ' of ' +
+                                      rowsNotLoaded.total.toLocaleString('en') + ' rows of the resource are ' +
+                                      'loaded. The comparison only contains these rows.';
+            truncatedHint.style.display = 'block';
+        }
         submitButton.disabled = false;
         backdrop.style.display = 'flex';
         titleInput.focus();

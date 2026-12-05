@@ -236,6 +236,15 @@ function showError(message) {
     element.style.display = 'block';
 }
 
+/**
+ * Shows a warning above the table and the chart, e.g., that not all rows could be loaded.
+ */
+function showWarning(message) {
+    const element = document.getElementById('comparisonWarning');
+    element.innerText = message;
+    element.style.display = 'block';
+}
+
 function handleError(err) {
     console.error(err);
     showError(err.message);
@@ -264,6 +273,39 @@ async function fetchResource(url, description) {
     return response;
 }
 
+const DATASTORE_PAGE_SIZE = 10000,    // the DataStore of CKAN returns at most 32000 rows per request by default
+      DEFAULT_MAX_ROWS = 100000;      // the rows are kept and joined in the browser, so there has to be a limit
+
+let rowsNotLoaded = null;  // {loaded, total} if the DataStore has more rows than were loaded, otherwise null
+
+/**
+ * Loads the rows of a resource in the DataStore page by page. The DataStore API only returns 100 rows per default.
+ *
+ * The next page starts after the rows which were actually returned: the server may return fewer rows than requested.
+ * At most max_rows rows are loaded (data_package['max_rows'], DEFAULT_MAX_ROWS if it is not set).
+ *
+ * @param api the URL of datastore_search for the resource
+ * @returns {records, total} total is null if the DataStore did not tell
+ */
+async function loadDatastoreRecords(api) {
+    const max_rows = data_package['max_rows'] || DEFAULT_MAX_ROWS,
+          separator = api.includes('?') ? '&' : '?';
+    let records = [],
+        total = null;
+
+    while (records.length < max_rows && (total === null || records.length < total)) {
+        const limit = Math.min(DATASTORE_PAGE_SIZE, max_rows - records.length),
+              url = api + separator + 'limit=' + limit + '&offset=' + records.length,
+              response = await fetchResource(url, 'resource'),
+              result = (await response.json()).result;
+
+        if (typeof result.total === 'number') { total = result.total; }
+        if (result.records.length === 0) { break; }
+        for (const record of result.records) { records.push(record); }
+    }
+    return { records: records, total: total };
+}
+
 /**
  * Loads the data of the (first) resource into data_ and columns.
  * The page is not modified, use showData() to display the data.
@@ -272,10 +314,16 @@ async function loadBaseData() {
     const resource = data_package['resources'][0];
     data_ = [];
     columns = null;
+    rowsNotLoaded = null;
 
     if ('api' in resource) {
-        const response = await fetchResource(resource['api'], 'resource');
-        const records = (await response.json()).result.records;
+        const { records, total } = await loadDatastoreRecords(resource['api']);
+        if (total !== null && records.length < total) {
+            rowsNotLoaded = { loaded: records.length, total: total };
+            showWarning('Only the first ' + records.length.toLocaleString('en') + ' of ' +
+                        total.toLocaleString('en') + ' rows of the resource are loaded. Tables and charts only ' +
+                        'contain these rows.');
+        }
         for (const record of records) {
             let values = Object.values(record);
             values.shift();  // removing the _id column

@@ -253,3 +253,24 @@ def test_snapshots_are_reported_as_unavailable_without_storage(world, resource_v
     html = app.get(view_url(world, resource_view), extra_environ=as_user(world['user'])).get_data(as_text=True)
     config = json.loads(BeautifulSoup(html, 'html.parser').find(id='datacomparison-share')['data-config'])
     assert config['snapshots'] is False
+
+
+def test_maximum_number_of_rows_is_passed_to_the_explorer(world, resource_view, app, monkeypatch, ckan_config):
+    def max_rows():
+        html = app.get(view_url(world, resource_view)).get_data(as_text=True)
+        element = BeautifulSoup(html, 'html.parser').find(id='data-explorer-comparison')
+        return json.loads(element['data-datapackage'])['max_rows']
+
+    assert max_rows() == 100000                                     # default
+    monkeypatch.setitem(ckan_config, 'ckanext.datacomparison.max_rows', '2500')
+    assert max_rows() == 2500
+    for invalid in ('many', '0', '-5'):
+        monkeypatch.setitem(ckan_config, 'ckanext.datacomparison.max_rows', invalid)
+        assert max_rows() == 100000                                 # not a (positive) number: the default
+
+
+def test_maximum_number_of_rows_in_a_shared_comparison(world, app, monkeypatch, ckan_config):
+    monkeypatch.setitem(ckan_config, 'ckanext.datacomparison.max_rows', '4000')
+    share(world, config=recipe(world['res_a']['id'], world['res_b']['id'], mode='live'), snapshot=None)
+    datapackage, _ = explorer_data(app.get('/datacomparison/embed/my-comparison'))
+    assert datapackage['max_rows'] == 4000
