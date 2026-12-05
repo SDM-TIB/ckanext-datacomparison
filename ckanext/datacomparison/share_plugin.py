@@ -2,7 +2,7 @@
 import ckan.plugins as p
 import ckan.plugins.toolkit as toolkit
 
-from ckanext.datacomparison import helpers, logic, recipe, views
+from ckanext.datacomparison import helpers, indexing, logic, recipe, views
 
 
 class ComparisonSharePlugin(p.SingletonPlugin):
@@ -16,6 +16,7 @@ class ComparisonSharePlugin(p.SingletonPlugin):
     p.implements(p.IAuthFunctions)
     p.implements(p.IBlueprint)
     p.implements(p.IConfigurer)
+    p.implements(p.IPackageController, inherit=True)
     p.implements(p.ITemplateHelpers)
     p.implements(p.IValidators)
 
@@ -49,3 +50,10 @@ class ComparisonSharePlugin(p.SingletonPlugin):
     # ITemplateHelpers
     def get_helpers(self):
         return helpers.get_helpers()
+
+    # IPackageController
+    def before_dataset_index(self, pkg_dict):  # CKAN >= 2.10
+        return indexing.index_comparison(pkg_dict)
+
+    def before_index(self, pkg_dict):  # CKAN 2.9
+        return indexing.index_comparison(pkg_dict)

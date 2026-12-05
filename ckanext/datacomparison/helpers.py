@@ -3,13 +3,14 @@ import ckan.authz as authz
 import ckan.model as model
 import ckan.plugins.toolkit as tk
 
-from ckanext.datacomparison import recipe as recipes
+from ckanext.datacomparison import indexing, recipe as recipes
 from ckanext.datacomparison.logic import SNAPSHOT_NAME, THUMBNAIL_NAME, snapshots_available, max_snapshot_size
 
 
 def user_context():
     """The user whose permissions decide what is shown."""
-    return {'user': tk.g.user, 'auth_user_obj': getattr(tk.g, 'userobj', None)}
+    # not set outside of a regular request, e.g., in background jobs
+    return {'user': getattr(tk.g, 'user', ''), 'auth_user_obj': getattr(tk.g, 'userobj', None)}
 
 
 def get_recipe(pkg):
@@ -95,6 +96,25 @@ def get_sources(pkg):
     return sources
 
 
+def get_comparisons(dataset_id=None, resource_id=None, limit=5):
+    """
+    Finds the comparisons which are based on a dataset or a resource. Private comparisons are only included if the
+    current user may see them.
+
+    :return: dict with the keys results (the comparisons, newest first), count (all comparisons), and query (the query
+        for the list of comparisons to show all of them)
+    """
+    field, value = (indexing.FIELD_RESOURCES, resource_id) if resource_id else (indexing.FIELD_DATASETS, dataset_id)
+    query = '{}:"{}"'.format(field, value)
+    result = tk.get_action('package_search')(user_context(), {
+        'fq': '+dataset_type:comparison +{}'.format(query),
+        'rows': limit,
+        'sort': 'metadata_modified desc',
+        'include_private': True,
+    })
+    return {'results': result['results'], 'count': result['count'], 'query': query}
+
+
 def can_share():
     """Whether the current user may share comparisons."""
     context = dict(user_context(), model=model, session=model.Session)
@@ -105,7 +125,7 @@ def can_share():
 
 def get_share_config():
     """The settings of the dialog to share a comparison."""
-    organizations = tk.h.organizations_available(permission='create_dataset') if tk.g.user else []
+    organizations = tk.h.organizations_available(permission='create_dataset') if user_context()['user'] else []
     return {
         'api_url': tk.h.url_for('api.action', ver=3, logic_function='datacomparison_create'),
         'snapshots': snapshots_available(),
@@ -121,6 +141,7 @@ def get_helpers():
         'datacomparison_thumbnail_url': get_thumbnail_url,
         'datacomparison_problems': get_problems,
         'datacomparison_sources': get_sources,
+        'datacomparison_comparisons': get_comparisons,
         'datacomparison_can_share': can_share,
         'datacomparison_share_config': get_share_config,
     }

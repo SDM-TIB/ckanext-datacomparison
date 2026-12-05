@@ -1,0 +1,31 @@
+{#
+  The comparisons which are based on a dataset or a resource.
+
+  dataset_id  - ID of the dataset, or
+  resource_id - ID of the resource
+  limit       - the maximum number of comparisons to show (default: 5)
+#}
+{% asset 'datacomparison/share-css' %}
+{% set found = h.datacomparison_comparisons(dataset_id=dataset_id, resource_id=resource_id, limit=limit or 5) %}
+{% if found.count %}
+  <section class="datacomparison-backlinks">
+    <h3 class="datacomparison-heading">
+      {% if resource_id %}{{ _('Comparisons using this resource') }}{% else %}{{ _('Comparisons using this dataset') }}{% endif %}
+    </h3>
+    <ul class="datacomparison-backlink-list">
+      {% for comparison in found.results %}
+        {% set recipe = h.datacomparison_recipe(comparison) %}
+        <li>
+          <a href="{{ h.url_for('%s.read' % comparison.type, id=comparison.name) }}">{{ comparison.title or comparison.name }}</a>
+          {% if recipe %}<span class="datacomparison-badge">{{ _('Snapshot') if recipe.mode == 'snapshot' else _('Live') }}</span>{% endif %}
+          {% if comparison.private %}<span class="datacomparison-badge">{{ _('Private') }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    {% if found.count > found.results | length %}
+      <p><a href="{{ h.url_for('comparison.search', q=found.query) }}">
+        {{ _('Show all %(count)s comparisons', count=found.count) }}
+      </a></p>
+    {% endif %}
+  </section>
+{% endif %}

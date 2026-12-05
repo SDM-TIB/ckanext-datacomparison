@@ -191,6 +191,20 @@ def _ids_derived_from_url(url):
     return ids
 
 
+def referenced_resources(recipe):
+    """
+    Returns the IDs of the resources a (parsed) recipe is based on: the ones it refers to explicitly and the ones its
+    URLs point to. Resources which do not exist are left out.
+    """
+    ids = set()
+    for source in iter_sources(recipe):
+        if source['resource_id']:
+            ids.add(source['resource_id'])
+        if source['url']:
+            ids.update(_ids_derived_from_url(source['url']))
+    return sorted(resource_id for resource_id in ids if model.Resource.get(resource_id) is not None)
+
+
 def source_status(resource_id, comparison_is_private, user_context):
     """
     Checks whether a resource may be used by a comparison.

@@ -1,5 +1,5 @@
 {#
-  Comparisons show the explorer instead of the list of resources. ckanext-scheming always uses its own read template
+  Comparisons show the explorer instead of the list of resources, all other datasets list the comparisons based on them. ckanext-scheming always uses its own read template
   (which extends this one), hence, the page is adjusted here for all other plugins to work as before.
 #}
 {% ckan_extends %}
@@ -9,5 +9,6 @@
     {% snippet 'comparison/snippets/comparison.html', pkg=pkg %}
   {% else %}
     {{ super() }}
+    {% snippet 'comparison/snippets/backlinks.html', dataset_id=pkg.id %}
   {% endif %}
 {% endblock %}
