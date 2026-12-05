@@ -48,7 +48,7 @@ The fields of the schema, e.g., to add a license, can be changed by pointing `sc
 The field `comparison_config` is required, though.
 
 A comparison can be based on public and private resources.
-A **public comparison cannot be based on private resources**, this is checked whenever a comparison is created or updated.
+A **public comparison cannot be based on private resources**, this is checked whenever a comparison is created or updated and when datasets are made public with the bulk action of an organization (`bulk_update_public`, none of the selected datasets is changed then).
 
 Comparisons are created with the action `datacomparison_create` (see its docstring for the parameters), the Share button of the view uses it.
 A comparison is either
@@ -60,6 +60,9 @@ If a thumbnail of the chart is given, it is stored as the resource `thumbnail.pn
 
 The comparisons are listed at `/comparison/` and the plugin adds the entry *Comparisons* to the main navigation by overriding the block `header_site_navigation_tabs` of `header.html`.
 If your theme overrides this block as well, add the entry `('comparison.search', _('Comparisons'))` there.
+The page of a dataset lists the comparisons which are based on it (`comparison/snippets/backlinks.html`).
+The snippet can be included in other templates as well, e.g., on the page of a resource: `{% snippet 'comparison/snippets/backlinks.html', resource_id=res.id %}`.
+Finding the comparisons relies on the search index. Comparisons which were created before the plugin was updated to this version have to be indexed again: `ckan search-index rebuild`.
 The page of a comparison embeds the explorer using an iframe (`/datacomparison/embed/<name>`), like CKAN does for resource views.
 
 ## Development

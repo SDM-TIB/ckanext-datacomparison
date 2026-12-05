@@ -34,6 +34,7 @@ class ComparisonSharePlugin(p.SingletonPlugin):
     # IActions
     def get_actions(self):
         return {
+            'bulk_update_public': logic.bulk_update_public,
             'datacomparison_create': logic.datacomparison_create,
         }
 

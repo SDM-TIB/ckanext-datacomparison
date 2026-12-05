@@ -4,6 +4,7 @@ import binascii
 import io
 import json
 
+from flask import has_request_context, request
 from werkzeug.datastructures import FileStorage
 
 import ckan.authz as authz
@@ -173,3 +174,50 @@ def datacomparison_create_auth(context, data_dict):
         'type': COMPARISON_TYPE,
         'owner_org': (data_dict or {}).get('owner_org'),
     })
+
+
+def _comparisons_which_cannot_become_public(context, data_dict):
+    """
+    Returns the messages for the private comparisons among the datasets of a bulk update which are based on private
+    resources and, hence, must not become public.
+    """
+    query = model.Session.query(model.Package).filter(
+        model.Package.id.in_(data_dict.get('datasets') or []),
+        model.Package.owner_org == data_dict.get('org_id'),
+        model.Package.type == COMPARISON_TYPE,
+        model.Package.state != 'deleted',
+        model.Package.private.is_(True),
+    )
+
+    messages = []
+    for package in query:
+        try:
+            recipe = recipes.parse_recipe(package.extras.get('comparison_config'))
+        except recipes.RecipeError:
+            continue  # nothing is known about its resources
+        problems = recipes.check_sources(recipe, False, context, check_existence=False)
+        for problem in problems:
+            messages.append(tk._('The comparison "{title}" cannot be made public. {reason}').format(
+                title=package.title or package.name, reason=recipes.problem_message(problem)))
+    return messages
+
+
+@tk.chained_action
+def bulk_update_public(original_action, context, data_dict):
+    """
+    Makes datasets public, see bulk_update_public of CKAN.
+
+    The action of CKAN updates the database directly, i.e., the validation of the datasets is skipped. Hence, the rule
+    that a public comparison must not be based on private resources has to be enforced here. If this is not the case for
+    one of the datasets, none of the datasets is changed.
+    """
+    tk.check_access('bulk_update_public', context, data_dict)
+
+    messages = _comparisons_which_cannot_become_public(context, data_dict)
+    if messages:
+        # The page to process the datasets of an organization only handles authorization errors
+        if has_request_context() and (request.endpoint or '').endswith('.bulk_process'):
+            tk.abort(409, ' '.join(messages))
+        raise tk.ValidationError({'datasets': messages})
+
+    return original_action(context, data_dict)
