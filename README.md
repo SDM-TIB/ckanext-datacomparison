@@ -86,6 +86,24 @@ After changing the version number in `package.json`, execute the following comma
 make install && make bundle
 ```
 
+## Tests
+
+The tests of the Python code need a CKAN installation with its test dependencies (a database, Solr, and Redis):
+
+```bash
+pytest --ckan-ini=test.ini ckanext
+```
+
+The tests of the JavaScript code run in [jsdom](https://github.com/jsdom/jsdom), i.e., they do not need a browser or CKAN.
+They require Node.js 18 or newer and the dependencies installed by `make install`:
+
+```bash
+make test-js
+```
+
+Some of the tests work on HTML that is rendered by CKAN from the templates, see `ckanext/datacomparison/tests/js/fixtures`.
+If you change one of these templates, the Python tests tell you to update the fixtures: `UPDATE_JS_FIXTURES=1 pytest --ckan-ini=test.ini ckanext`.
+
 ## Changelog
 
 If you are interested in what has changed, check out the [changelog](CHANGELOG.md).
