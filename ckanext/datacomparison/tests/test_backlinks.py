@@ -89,16 +89,30 @@ def test_dataset_page_lists_comparisons(world, app, monkeypatch):  # noqa: F811
     cmp_ = share(world)
     live = share(world, title='Live one', snapshot=None,
                  config=dict(__import__('json').loads(cmp_['comparison_config']), mode='live'))
-    fake = FakeSearch([cmp_, live], 7)
+    private = dict(live, name='private-one', title='Private one', private=True)
+    fake = FakeSearch([cmp_, live, private], 7)
     fake.install(monkeypatch)
 
     html = app.get('/dataset/' + world['res_a']['package_id']).get_data(as_text=True)
     soup = BeautifulSoup(html, 'html.parser')
     section = soup.find(class_='datacomparison-backlinks')
     assert 'Comparisons using this dataset' in section.text
-    links = [(a.text.strip(), a['href']) for a in section.select('ul a')]
-    assert links == [('My comparison', '/comparison/my-comparison'), ('Live one', '/comparison/live-one')]
-    assert [b.text for b in section.select('.datacomparison-badge')] == ['Snapshot', 'Live']
+
+    items = section.select('ul > li')
+    assert [li.find('a').text.strip() for li in items] == ['My comparison', 'Live one', 'Private one']
+    assert [li.find('a')['href'] for li in items] == ['/comparison/my-comparison', '/comparison/live-one',
+                                                       '/comparison/private-one']
+
+    # every comparison has the badge of its type, like datasets and services have in the search results
+    badges = [li.select('a.label.label-default.label-comparison-box') for li in items]
+    assert all(len(found) == 1 and found[0].text == 'Comparison' for found in badges)
+    assert [li.find(class_='datacomparison-private') is not None for li in items] == [False, False, True]
+
+    # nothing but links and badges: no thumbnails and none of the old badges for the mode
+    assert section.find('img') is None
+    assert section.find(class_='datacomparison-badge') is None
+    assert not [e for e in section.find_all(['span', 'a']) if e.text.strip() in ('Snapshot', 'Live')]
+
     all_link = section.select('p a')[0]
     assert 'Show all 7 comparisons' in all_link.text
     assert all_link['href'].startswith('/comparison/?q=')

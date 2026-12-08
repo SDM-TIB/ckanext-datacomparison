@@ -40,3 +40,39 @@
   color: #333;
   font-size: 0.8rem;
 }
+
+/*
+ * The badge which marks a comparison. It is built like the badges of datasets and services of the Leibniz Data Manager
+ * (class label-<type>-box), so the size is the same. The color can be changed by themes with .label-comparison-box.
+ */
+.label-comparison-box {
+  display: inline-block;
+  padding: 5px 8px !important;
+  font-size: 100% !important;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 0.25em;
+  background-color: #8e44ad;
+  color: #fff;
+}
+
+a.label-comparison-box:hover,
+a.label-comparison-box:focus {
+  color: #fff;
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+/* The marker of private comparisons, e.g., in the list of the comparisons based on a dataset */
+.datacomparison-private {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 0.25em;
+  background-color: #555;
+  color: #fff;
+  font-size: 100%;
+  line-height: 1;
+  vertical-align: baseline;
+}

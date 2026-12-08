@@ -1,0 +1,8 @@
+{#
+  The badge which marks an object as comparison. It is built like the badges of other types (e.g., datasets and
+  services in the Leibniz Data Manager): a link with the class label-<type>-box, so a theme can style it like them.
+
+  comparison - the comparison (dict)
+#}
+{% asset 'datacomparison/share-css' %}
+<a href="{{ h.url_for('%s.read' % comparison.type, id=comparison.name) }}" class="label label-default label-comparison-box">{{ _('Comparison') }}</a>
