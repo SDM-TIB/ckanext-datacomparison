@@ -31,6 +31,9 @@ dataset_fields:
 - field_name: owner_org
   label: Organization
   preset: dataset_organization
+  required: true
+  # the preset only has the validators for the organization, they do not require it
+  validators: not_empty owner_org_validator unicode_safe
 
 - field_name: comparison_config
   label: Comparison

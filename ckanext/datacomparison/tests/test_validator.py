@@ -26,6 +26,9 @@ def create_comparison(user, config, **kwargs):
     data = {'type': 'comparison', 'name': 'cmp-' + str(abs(hash(json.dumps(config)))), 'title': 'Comparison',
             'comparison_config': config}
     data.update(kwargs)
+    if 'owner_org' not in data:         # every comparison belongs to an organization
+        data['owner_org'] = helpers.call_action('organization_list_for_user', context={'user': user['name']},
+                                                permission='create_dataset')[0]['id']
     return helpers.call_action('package_create', context={'user': user['name']}, **data)
 
 
@@ -113,6 +116,26 @@ def test_invalid_recipe_is_reported(world):
     with pytest.raises(tk.ValidationError) as e:
         create_comparison(world['user'], {'version': 1})
     assert 'mode' in errors_of(e)
+
+
+def test_organization_is_required(world):
+    config = recipe(world['public_res']['id'])
+    with pytest.raises(tk.ValidationError) as e:
+        helpers.call_action('package_create', context={'user': world['user']['name']}, type='comparison',
+                            name='no-organization', title='x', comparison_config=config)
+    assert e.value.error_dict['owner_org'] == ['Missing value']
+
+    with pytest.raises(tk.ValidationError) as e:
+        helpers.call_action('package_create', context={'user': world['user']['name']}, type='comparison',
+                            name='empty-organization', title='x', comparison_config=config, owner_org='')
+    assert 'owner_org' in e.value.error_dict
+
+
+def test_organization_cannot_be_removed(world):
+    cmp_ = create_comparison(world['user'], recipe(world['public_res']['id']))
+    with pytest.raises(tk.ValidationError) as e:
+        helpers.call_action('package_patch', context={'user': world['user']['name']}, id=cmp_['id'], owner_org='')
+    assert 'owner_org' in e.value.error_dict
 
 
 def test_config_is_required(world):

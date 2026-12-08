@@ -17,14 +17,25 @@
           successBox = document.getElementById('share-success'),
           titleInput = document.getElementById('share-title'),
           orgSelect = document.getElementById('share-org'),
-          privateRadio = document.getElementById('share-private'),
           snapshotRadio = document.getElementById('share-snapshot'),
           liveRadio = document.getElementById('share-live'),
           snapshotHint = document.getElementById('share-hint-snapshot'),
+          noOrganization = document.getElementById('share-no-organization'),
           chartHint = document.getElementById('share-hint-chart'),
           truncatedHint = document.getElementById('share-hint-truncated');
 
     let csv = null;  // the data of a snapshot
+
+    // The organizations the user may create datasets in. A single one does not need to be chosen.
+    function fillOrganizations() {
+        for (const organization of config.organizations) {
+            orgSelect.add(new Option(organization.name, organization.id));
+        }
+        if (config.organizations.length === 1) {
+            orgSelect.remove(0);  // the placeholder
+            orgSelect.value = config.organizations[0].id;
+        }
+    }
 
     function formatSize(bytes) {
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
@@ -50,14 +61,6 @@
 
     function selected(name) {
         return form.querySelector('input[name=' + name + ']:checked').value;
-    }
-
-    // A private comparison needs an organization
-    function updateVisibility() {
-        privateRadio.disabled = orgSelect.value === '';
-        if (privateRadio.disabled && privateRadio.checked) {
-            form.querySelector('input[name=share-visibility][value=public]').checked = true;
-        }
     }
 
     // Snapshots are limited by the server and need the possibility to store files
@@ -90,7 +93,6 @@
             return;
         }
         updateSnapshotAvailability();
-        updateVisibility();
         chartHint.style.display = lastChartConfig === null ? 'block' : 'none';
         if (rowsNotLoaded === null) {
             truncatedHint.style.display = 'none';
@@ -100,7 +102,10 @@
                                       'loaded. The comparison only contains these rows.';
             truncatedHint.style.display = 'block';
         }
-        submitButton.disabled = false;
+        // every comparison belongs to an organization
+        const hasOrganization = config.organizations.length > 0;
+        noOrganization.style.display = hasOrganization ? 'none' : 'block';
+        submitButton.disabled = !hasOrganization;
         backdrop.style.display = 'flex';
         titleInput.focus();
     }
@@ -166,15 +171,21 @@
             return;
         }
 
+        if (orgSelect.value === '') {
+            showMessage('Please select an organization.');
+            orgSelect.focus();
+            return;
+        }
+
         const mode = selected('share-mode');
         let payload = {
             title: title,
             notes: document.getElementById('share-notes').value,
             tags: getTags(),
+            owner_org: orgSelect.value,
             private: selected('share-visibility') === 'private',
             config: getRecipe(mode)
         };
-        if (orgSelect.value !== '') { payload.owner_org = orgSelect.value; }
         if (mode === 'snapshot') { payload.snapshot = csv; }
 
         submitButton.disabled = true;
@@ -204,6 +215,7 @@
         submitButton.disabled = false;
     }
 
+    fillOrganizations();
     openButton.addEventListener('click', openDialog);
     document.getElementById('share-cancel').addEventListener('click', closeDialog);
     backdrop.addEventListener('click', function (event) {
@@ -212,6 +224,5 @@
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && backdrop.style.display !== 'none') { closeDialog(); }
     });
-    orgSelect.addEventListener('change', updateVisibility);
     form.addEventListener('submit', submit);
 })();

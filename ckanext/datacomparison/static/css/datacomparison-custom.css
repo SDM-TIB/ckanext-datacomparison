@@ -300,3 +300,9 @@ input:disabled {
   background-color: #eaf7ec;
   color: #1d5e2a;
 }
+
+/* Required fields of the dialog to share the comparison */
+.join-modal-field label.required::after {
+  content: ' *';
+  color: #c0392b;
+}

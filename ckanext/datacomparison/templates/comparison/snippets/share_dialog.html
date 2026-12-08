@@ -24,13 +24,14 @@
           <input type="text" id="share-tags" class="rounded-input share-input">
         </div>
         <div class="join-modal-field">
-          <label for="share-org">{{ _('Organization') }}</label>
-          <select id="share-org" class="join-modal-select">
-            <option value="">{{ _('No organization') }}</option>
-            {% for org in config.organizations %}
-              <option value="{{ org.id }}">{{ org.name }}</option>
-            {% endfor %}
+          <label for="share-org" class="required">{{ _('Organization') }}</label>
+          <select id="share-org" class="join-modal-select" required aria-required="true">
+            {# the organizations of the user are added by share.js, a single one is selected and the placeholder removed #}
+            <option value="">{{ _('Select an organization') }}</option>
           </select>
+        </div>
+        <div class="dx-error" id="share-no-organization" role="alert" style="display: none;">
+          {{ _('You need to be a member of an organization to share a comparison.') }}
         </div>
 
         <fieldset class="join-modal-field share-fieldset">
@@ -38,7 +39,7 @@
           <label><input type="radio" name="share-visibility" value="public" checked> {{ _('Public') }}</label>
           <label><input type="radio" name="share-visibility" value="private" id="share-private"> {{ _('Private') }}</label>
           <div class="share-hint" id="share-hint-visibility">
-            {{ _('A public comparison can only be based on public resources. A private comparison needs an organization.') }}
+            {{ _('A public comparison can only be based on public resources.') }}
           </div>
         </fieldset>
 

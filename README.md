@@ -58,6 +58,9 @@ The first entry of `scheming.dataset_schemas` has to remain the schema of your r
 The fields of the schema, e.g., to add a license, can be changed by pointing `scheming.dataset_schemas` to a modified copy of `schemas/comparison.yaml`.
 The field `comparison_config` is required, though.
 
+Every comparison belongs to an **organization**, the field is required: in the form, in the action `datacomparison_create` (parameter `owner_org`), and in the dialog to share a comparison, which lists the organizations the user may create datasets in.
+Comparisons without an organization have to be assigned to one before they can be edited.
+
 A comparison can be based on public and private resources.
 A **public comparison cannot be based on private resources**, this is checked whenever a comparison is created or updated and when datasets are made public with the bulk action of an organization (`bulk_update_public`, none of the selected datasets is changed then).
 

@@ -32,7 +32,7 @@ const $ = (window, id) => window.document.getElementById(id);
 const sent = (window) => JSON.parse(window.fetchCalls.filter(call => call.url === API).pop().options.body);
 const sentCount = (window) => window.fetchCalls.filter(call => call.url === API).length;
 
-function fill(window, { title = 'My comparison', tags = '', org = '', isPrivate = false, mode } = {}) {
+function fill(window, { title = 'My comparison', tags = '', org = 'org-1', isPrivate = false, mode } = {}) {
     $(window, 'share-title').value = title;
     $(window, 'share-tags').value = tags;
     $(window, 'share-org').value = org;
@@ -52,16 +52,59 @@ async function openDialog(options) {
     return window;
 }
 
-test('the dialog offers a snapshot by default and a private comparison needs an organization', async () => {
+test('the dialog offers a snapshot by default', async () => {
     const window = await openDialog();
     assert.equal($(window, 'share-backdrop').style.display, 'flex');
     assert.ok($(window, 'share-snapshot').checked && !$(window, 'share-snapshot').disabled);
     assert.equal($(window, 'share-hint-chart').style.display, 'none');        // there is a chart
-    assert.ok($(window, 'share-private').disabled);
+    assert.ok(!$(window, 'share-private').disabled);                           // independent of the organization
+    assert.ok(!$(window, 'share-submit').disabled);
+});
 
-    $(window, 'share-org').value = 'org-1';
-    $(window, 'share-org').dispatchEvent(new window.Event('change'));
-    assert.ok(!$(window, 'share-private').disabled);
+test('the organization is marked as required', async () => {
+    const window = await openDialog();
+    const label = window.document.querySelector('label[for=share-org]');
+    assert.ok(label.classList.contains('required'));
+    assert.ok($(window, 'share-org').required);
+    assert.equal($(window, 'share-org').getAttribute('aria-required'), 'true');
+    assert.ok(window.document.querySelector('label[for=share-title]').classList.contains('required'));
+});
+
+test('the only organization is selected, with several the user has to choose', async () => {
+    let window = await openDialog();
+    assert.equal($(window, 'share-org').value, 'org-1');
+    equal(Array.from($(window, 'share-org').options).map(option => option.text), ['My Organization']);   // no placeholder
+
+    const organizations = [{ id: 'org-1', name: 'My Organization' }, { id: 'org-2', name: 'Another One' }];
+    window = await openDialog({ shareConfig: { organizations } });
+    assert.equal($(window, 'share-org').value, '');
+    equal(Array.from($(window, 'share-org').options).map(option => option.value), ['', 'org-1', 'org-2']);
+    assert.equal($(window, 'share-org').options[0].text, 'Select an organization');
+});
+
+test('an organization is required', async () => {
+    const organizations = [{ id: 'org-1', name: 'My Organization' }, { id: 'org-2', name: 'Another One' }];
+    const window = await openDialog({ shareConfig: { organizations } });
+    fill(window, { org: '' });
+    await submit(window);
+
+    assert.equal(sentCount(window), 0);
+    assert.match($(window, 'share-error').innerText, /select an organization/);
+
+    fill(window, { org: 'org-2' });
+    await submit(window);
+    assert.equal(sent(window).owner_org, 'org-2');
+});
+
+test('nothing can be shared without being a member of an organization', async () => {
+    const window = await openDialog({ shareConfig: { organizations: [] } });
+    assert.equal($(window, 'share-no-organization').style.display, 'block');
+    assert.match($(window, 'share-no-organization').textContent, /member of an organization/);
+    assert.ok($(window, 'share-submit').disabled);
+    equal(Array.from($(window, 'share-org').options).map(option => option.value), ['']);
+    fill(window, { org: '' });
+    await submit(window);
+    assert.equal(sentCount(window), 0);
 });
 
 test('shares a snapshot', async () => {
@@ -107,7 +150,7 @@ test('a live comparison does not send data', async () => {
     assert.equal(body.config.mode, 'live');
     assert.ok(!('snapshot' in body));
     assert.equal(body.private, false);
-    assert.ok(!('owner_org' in body));
+    assert.equal(body.owner_org, 'org-1');
 });
 
 test('snapshots are disabled if the data is too large', async () => {

@@ -93,7 +93,7 @@ def datacomparison_create(context, data_dict):
     :param name: URL name of the comparison (optional, derived from the title)
     :param notes: description (optional)
     :param tags: list of tag names (optional)
-    :param owner_org: ID of the organization (optional)
+    :param owner_org: ID or name of the organization
     :param private: whether the comparison is private (default: False). A public comparison cannot be based on
         private resources.
     :param config: the recipe as object or JSON string. Its mode decides whether the comparison is a 'snapshot'
@@ -110,6 +110,8 @@ def datacomparison_create(context, data_dict):
     title = (data_dict.get('title') or '').strip()
     if not title:
         raise tk.ValidationError({'title': ['Missing value']})
+    if not data_dict.get('owner_org'):
+        raise tk.ValidationError({'owner_org': ['Missing value']})
     if data_dict.get('config') in (None, ''):
         raise tk.ValidationError({'config': ['Missing value']})
 
@@ -144,10 +146,9 @@ def datacomparison_create(context, data_dict):
         'notes': data_dict.get('notes') or '',
         'tags': _tags(data_dict.get('tags')),
         'private': tk.asbool(data_dict.get('private', False)),
+        'owner_org': data_dict['owner_org'],
         'comparison_config': json.dumps(recipe),
     }
-    if data_dict.get('owner_org'):
-        package_dict['owner_org'] = data_dict['owner_org']
 
     package = tk.get_action('package_create')(dict(context), package_dict)
 

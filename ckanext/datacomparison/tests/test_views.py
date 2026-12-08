@@ -39,7 +39,7 @@ def world(clean_db, monkeypatch, ckan_config, tmp_path):
 
 def share(world, **kwargs):
     data = {'title': 'My comparison', 'config': recipe(world['res_a']['id'], world['res_b']['id']),
-            'snapshot': CSV, 'thumbnail': PNG}
+            'snapshot': CSV, 'thumbnail': PNG, 'owner_org': world['org']['id']}
     data.update(kwargs)
     return helpers.call_action('datacomparison_create', context={'user': world['user']['name']}, **data)
 
@@ -214,6 +214,10 @@ def test_edit_form_keeps_config_and_snapshot(world, app):
     soup = BeautifulSoup(response.get_data(as_text=True), 'html.parser')
     form = soup.find('form', id='dataset-edit')
     data = {i['name']: i.get('value', '') for i in form.find_all('input') if i.get('name')}
+    for select in form.find_all('select'):         # like a browser, the selected option (or the first one)
+        chosen = select.find('option', selected=True) or select.find('option')
+        data[select['name']] = chosen['value']
+    assert data['owner_org'] == world['org']['id']
     data['title'] = 'Renamed comparison'
     data['notes'] = form.find('textarea', attrs={'name': 'notes'}).text
     data['save'] = ''
@@ -293,3 +297,14 @@ def test_maximum_number_of_rows_in_a_shared_comparison(world, app, monkeypatch, 
     share(world, config=recipe(world['res_a']['id'], world['res_b']['id'], mode='live'), snapshot=None)
     datapackage, _ = explorer_data(app.get('/datacomparison/embed/my-comparison'))
     assert datapackage['max_rows'] == 4000
+
+
+@pytest.mark.parametrize('url', ['/comparison/new', '/comparison/edit/my-comparison'])
+def test_organization_is_marked_as_required_in_the_form(world, app, url):
+    share(world)
+    html = app.get(url, extra_environ=as_user(world['user'])).get_data(as_text=True)
+    soup = BeautifulSoup(html, 'html.parser')
+    select = soup.find('select', attrs={'name': 'owner_org'})
+    label = soup.find('label', attrs={'for': select['id']})
+    assert label.find(class_='control-required')                       # the asterisk
+    assert '' not in [option['value'] for option in select.find_all('option')]      # no choice for "no organization"

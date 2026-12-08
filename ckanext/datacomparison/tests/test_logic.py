@@ -42,7 +42,8 @@ def world(clean_db):
 
 
 def create(world, **kwargs):
-    data = {'title': 'GDP and Population', 'config': recipe(world['public_res']['id']), 'snapshot': CSV}
+    data = {'title': 'GDP and Population', 'config': recipe(world['public_res']['id']), 'snapshot': CSV,
+            'owner_org': world['org']['id']}
     data.update(kwargs)
     return helpers.call_action('datacomparison_create', context={'user': world['user']['name']}, **data)
 
@@ -147,6 +148,26 @@ def test_anonymous_users_cannot_share(world, storage):
         helpers.call_auth('datacomparison_create', context={'user': ''}, title='x')
 
 
+def test_organization_is_required(world, storage):
+    for missing in (None, ''):
+        with pytest.raises(tk.ValidationError) as e:
+            create(world, owner_org=missing)
+        assert e.value.error_dict['owner_org'] == ['Missing value']
+    assert comparisons() == []
+
+
+def test_organization_may_be_given_by_its_name(world, storage):
+    assert create(world, owner_org=world['org']['name'])['organization']['id'] == world['org']['id']
+
+
+def test_user_must_be_allowed_to_create_datasets_in_the_organization(world, storage):
+    foreign = factories.Organization()
+    with pytest.raises(tk.NotAuthorized):
+        helpers.call_action('datacomparison_create', context={'user': world['user']['name'], 'ignore_auth': False},
+                            title='x', config=recipe(world['public_res']['id']), snapshot=CSV, owner_org=foreign['id'])
+    assert comparisons() == []
+
+
 def test_missing_title_and_config(world, storage):
     with pytest.raises(tk.ValidationError) as e:
         helpers.call_action('datacomparison_create', context={'user': world['user']['name']})
@@ -158,7 +179,7 @@ def test_over_http_with_json_body(world, storage, app):
                                 user=world['user']['name'], name='test')['token']
     response = app.post('/api/action/datacomparison_create', headers={'Authorization': token}, json={
         'title': 'Via HTTP', 'config': recipe(world['public_res']['id']), 'snapshot': CSV,
-        'thumbnail': 'data:image/png;base64,' + PNG, 'private': False,
+        'thumbnail': 'data:image/png;base64,' + PNG, 'private': False, 'owner_org': world['org']['id'],
     })
     assert response.status_code == 200
     result = response.json['result']
@@ -172,5 +193,6 @@ def test_over_http_with_json_body(world, storage, app):
 
 
 def test_over_http_requires_login(world, storage, app):
-    response = app.post('/api/action/datacomparison_create', json={'title': 'x', 'config': {}}, status=403)
+    response = app.post('/api/action/datacomparison_create', json={'title': 'x', 'config': {}, 'owner_org': 'x'},
+                        status=403)
     assert response.status_code == 403

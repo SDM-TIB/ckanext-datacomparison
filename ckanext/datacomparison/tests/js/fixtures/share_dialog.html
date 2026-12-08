@@ -17,13 +17,14 @@
           <input type="text" id="share-tags" class="rounded-input share-input">
         </div>
         <div class="join-modal-field">
-          <label for="share-org">Organization</label>
-          <select id="share-org" class="join-modal-select">
-            <option value="">No organization</option>
+          <label for="share-org" class="required">Organization</label>
+          <select id="share-org" class="join-modal-select" required aria-required="true">
             
-              <option value="org-1">My Organization</option>
-            
+            <option value="">Select an organization</option>
           </select>
+        </div>
+        <div class="dx-error" id="share-no-organization" role="alert" style="display: none;">
+          You need to be a member of an organization to share a comparison.
         </div>
 
         <fieldset class="join-modal-field share-fieldset">
@@ -31,7 +32,7 @@
           <label><input type="radio" name="share-visibility" value="public" checked> Public</label>
           <label><input type="radio" name="share-visibility" value="private" id="share-private"> Private</label>
           <div class="share-hint" id="share-hint-visibility">
-            A public comparison can only be based on public resources. A private comparison needs an organization.
+            A public comparison can only be based on public resources.
           </div>
         </fieldset>
 
