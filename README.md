@@ -35,10 +35,10 @@ Afterward, add `datacomparison_view` and/or `datacomparison_explorer_view` to th
 The data of resources in the DataStore is loaded into the browser, joined there, and shown in the table.
 It is loaded in pages since the DataStore API only returns a limited number of rows per request.
 The number of rows which are loaded for a resource is limited, if there are more rows, a warning says so.
-The default limit is 100000 rows and can be changed in your `ckan.ini`:
+The default limit is 1000 rows and can be changed in your `ckan.ini`:
 
 ```ini
-ckanext.datacomparison.max_rows = 100000
+ckanext.datacomparison.max_rows = 1000
 ```
 
 ## Sharing Comparisons

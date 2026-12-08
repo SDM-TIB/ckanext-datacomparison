@@ -107,7 +107,7 @@ def in_list(list_possible_values):
     return validate
 
 
-DEFAULT_MAX_ROWS = 100000
+DEFAULT_MAX_ROWS = 1000
 
 
 def max_rows():

@@ -115,7 +115,7 @@ test('loads a resource from the DataStore, without the column _id', async () => 
     const records = [{ _id: 1, country: 'DE', pop: 83 }, { _id: 2, country: 'FR', pop: 67 }];
     const window = await load({
         datapackage: { resources: [{ id: 'X', api: '/ds', schema: { fields: [{ name: 'country' }, { name: 'pop' }] } }] },
-        files: { '/ds?limit=10000&offset=0': { text: JSON.stringify({ result: { records, total: 2 } }) } },
+        files: { '/ds?limit=1000&offset=0': { text: JSON.stringify({ result: { records, total: 2 } }) } },
     });
     equal(window.state('columns'), ['country', 'pop']);
     assert.equal(window.state('data_').length, 2);

@@ -308,12 +308,12 @@ def test_maximum_number_of_rows_is_passed_to_the_explorer(world, resource_view, 
         element = BeautifulSoup(html, 'html.parser').find(id='data-explorer-comparison')
         return json.loads(element['data-datapackage'])['max_rows']
 
-    assert max_rows() == 100000                                     # default
+    assert max_rows() == 1000                                       # default
     monkeypatch.setitem(ckan_config, 'ckanext.datacomparison.max_rows', '2500')
     assert max_rows() == 2500
     for invalid in ('many', '0', '-5'):
         monkeypatch.setitem(ckan_config, 'ckanext.datacomparison.max_rows', invalid)
-        assert max_rows() == 100000                                 # not a (positive) number: the default
+        assert max_rows() == 1000                                   # not a (positive) number: the default
 
 
 def test_maximum_number_of_rows_in_a_shared_comparison(world, app, monkeypatch, ckan_config):

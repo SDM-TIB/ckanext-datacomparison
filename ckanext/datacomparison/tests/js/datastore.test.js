@@ -29,8 +29,10 @@ function datastore({ total, serverMax = 32000, withTotal = true, failAtOffset = 
     return { files, requests };
 }
 
+// the maximum of the data package is high so only the tests about the maximum are limited by it
 const datapackage = (extra = {}, api = API) => Object.assign({
     api: '/api', resources: [{ id: 'RID', api: api, schema: { fields: [{ name: 'country' }, { name: 'pop' }] } }],
+    max_rows: 100000,
 }, extra);
 
 const warning = (window) => window.document.getElementById('comparisonWarning');
@@ -68,12 +70,22 @@ test('stops at the maximum number of rows and says so', async () => {
     assert.match(warning(window).innerText, /first 15,000 of 25,000 rows/);
 });
 
-test('uses the default maximum if the data package has none', async () => {
-    const { files, requests } = datastore({ total: 150000 });
+test('uses the default maximum of 1000 rows if the data package has none', async () => {
+    const { files, requests } = datastore({ total: 2500 });
     const window = await load({ datapackage: datapackage({ max_rows: null }), files });
-    assert.equal(window.state('data_').length, 100000);
-    assert.equal(requests.length, 10);
-    equal(window.state('rowsNotLoaded'), { loaded: 100000, total: 150000 });
+
+    equal(requests, [{ limit: 1000, offset: 0 }]);                  // a single request for the maximum
+    assert.equal(window.state('data_').length, 1000);
+    equal(window.state('rowsNotLoaded'), { loaded: 1000, total: 2500 });
+    assert.match(warning(window).innerText, /first 1,000 of 2,500 rows/);
+});
+
+test('a resource with up to 1000 rows is complete by default', async () => {
+    const { files } = datastore({ total: 1000 });
+    const window = await load({ datapackage: datapackage({ max_rows: null }), files });
+    assert.equal(window.state('data_').length, 1000);
+    assert.equal(window.state('rowsNotLoaded'), null);
+    assert.equal(warning(window).style.display, 'none');
 });
 
 test('works if the DataStore does not tell the total', async () => {
@@ -97,9 +109,9 @@ test('a URL without a query gets the parameters appended correctly', async () =>
     const window = await load({ datapackage: datapackage({}, API), files });
     assert.equal(window.fetchCalls[0].url, API + '&limit=10000&offset=0');
 
-    const plain = new Proxy({}, { get: (target, url) => url === '/ds?limit=10000&offset=0' ? { text: JSON.stringify({ result: { records: [], total: 0 } }) } : undefined });
+    const plain = new Proxy({}, { get: (target, url) => url === '/ds?limit=1000&offset=0' ? { text: JSON.stringify({ result: { records: [], total: 0 } }) } : undefined });
     const other = await load({ datapackage: { resources: [{ id: 'X', api: '/ds', schema: { fields: [] } }] }, files: plain });
-    assert.equal(other.fetchCalls[0].url, '/ds?limit=10000&offset=0');
+    assert.equal(other.fetchCalls[0].url, '/ds?limit=1000&offset=0');   // no maximum in the data package: the default
     assert.equal(requests.length, 1);
 });
 

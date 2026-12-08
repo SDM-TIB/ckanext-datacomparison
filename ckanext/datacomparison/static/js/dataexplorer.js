@@ -274,7 +274,7 @@ async function fetchResource(url, description) {
 }
 
 const DATASTORE_PAGE_SIZE = 10000,    // the DataStore of CKAN returns at most 32000 rows per request by default
-      DEFAULT_MAX_ROWS = 100000;      // the rows are kept and joined in the browser, so there has to be a limit
+      DEFAULT_MAX_ROWS = 1000;        // the rows are kept and joined in the browser, so there has to be a limit
 
 let rowsNotLoaded = null;  // {loaded, total} if the DataStore has more rows than were loaded, otherwise null
 
