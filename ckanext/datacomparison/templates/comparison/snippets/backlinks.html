@@ -9,9 +9,9 @@
 {% set found = h.datacomparison_comparisons(dataset_id=dataset_id, resource_id=resource_id, limit=limit or 5) %}
 {% if found.count %}
   <section class="datacomparison-backlinks">
-    <h3 class="datacomparison-heading">
+    <h2 class="datacomparison-heading">
       {% if resource_id %}{{ _('Comparisons using this resource') }}{% else %}{{ _('Comparisons using this dataset') }}{% endif %}
-    </h3>
+    </h2>
     <ul class="datacomparison-backlink-list">
       {% for comparison in found.results %}
         <li>

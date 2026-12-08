@@ -96,7 +96,9 @@ def test_dataset_page_lists_comparisons(world, app, monkeypatch):  # noqa: F811
     html = app.get('/dataset/' + world['res_a']['package_id']).get_data(as_text=True)
     soup = BeautifulSoup(html, 'html.parser')
     section = soup.find(class_='datacomparison-backlinks')
-    assert 'Comparisons using this dataset' in section.text
+    # like 'Data and Resources', the other section of the page with a list
+    assert [h.text.strip() for h in section.find_all(['h1', 'h2', 'h3', 'h4'])] == ['Comparisons using this dataset']
+    assert section.find('h2') is not None
 
     items = section.select('ul > li')
     assert [li.find('a').text.strip() for li in items] == ['My comparison', 'Live one', 'Private one']
@@ -140,4 +142,6 @@ def test_snippet_for_resources(world, app, monkeypatch):  # noqa: F811
     FakeSearch([cmp_], 1).install(monkeypatch)
     with app.flask_app.test_request_context():
         html = tk.render('comparison/snippets/backlinks.html', extra_vars={'resource_id': world['res_a']['id']})
-    assert 'Comparisons using this resource' in html and '/comparison/my-comparison' in html
+    soup = BeautifulSoup(html, 'html.parser')
+    assert [h.name for h in soup.find_all(['h2', 'h3'])] == ['h2']
+    assert 'Comparisons using this resource' in soup.find('h2').text and '/comparison/my-comparison' in html
