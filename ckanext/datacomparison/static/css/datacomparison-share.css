@@ -18,10 +18,8 @@
   margin-top: 1.5rem;
 }
 
-.datacomparison-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+.datacomparison-thumbnail-link {
+  display: block;
   margin-top: 0.5rem;
 }
 
@@ -31,14 +29,6 @@
   max-height: 150px;
   border: 1px solid #ddd;
   border-radius: 4px;
-}
-
-.datacomparison-badge {
-  padding: 0.1rem 0.5rem;
-  border-radius: 4px;
-  background: #e9ecef;
-  color: #333;
-  font-size: 0.8rem;
 }
 
 /*

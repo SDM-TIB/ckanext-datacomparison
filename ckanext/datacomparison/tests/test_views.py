@@ -169,15 +169,34 @@ def test_dataset_pages_are_not_affected(world, app):
     assert 'a.csv' in html          # the resource list
 
 
-def test_list_item_with_thumbnail(world, app):
-    cmp_ = share(world)
+def render_item(app, package):
     with app.flask_app.test_request_context():
-        html = tk.render('snippets/package_item.html', extra_vars={'package': cmp_})
-    soup = BeautifulSoup(html, 'html.parser')
+        return BeautifulSoup(tk.render('snippets/package_item.html', extra_vars={'package': package}), 'html.parser')
+
+
+def test_list_item_has_the_badge_of_its_type_and_the_thumbnail(world, app):
+    cmp_ = share(world)
+    soup = render_item(app, cmp_)
+
+    # like datasets and services, e.g., in the Leibniz Data Manager: a badge for the type in the list of resources
+    badges = soup.select('ul.dataset-resources li a.label.label-default.label-comparison-box')
+    assert [(b.text, b['href']) for b in badges] == [('Comparison', '/comparison/my-comparison')]
+    # neither the formats of the snapshot and the thumbnail nor a badge for the mode
+    assert soup.select('ul.dataset-resources li') and len(soup.select('ul.dataset-resources li')) == 1
+    assert soup.select('[data-format]') == [] and soup.find(class_='datacomparison-badge') is None
+    assert 'Snapshot' not in soup.text and 'CSV' not in soup.text and 'PNG' not in soup.text
+
     image = soup.find('img', class_='datacomparison-thumbnail')
     assert '/resource/' in image['src'] and image['src'].endswith('/thumbnail.png')
-    assert 'Snapshot' in soup.find(class_='datacomparison-badge').text
+    assert image.find_parent('a')['href'] == '/comparison/my-comparison'
     assert app.get(image['src']).status_code == 200
+
+
+def test_list_item_without_thumbnail(world, app):
+    cmp_ = share(world, thumbnail=None)
+    soup = render_item(app, cmp_)
+    assert len(soup.select('a.label-comparison-box')) == 1
+    assert soup.find('img') is None
 
 
 def test_list_item_of_a_dataset_is_unchanged(world, app):

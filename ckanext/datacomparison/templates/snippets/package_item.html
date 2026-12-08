@@ -3,18 +3,19 @@
 {% block resources %}
   {% if package.type == 'comparison' %}
     {% asset 'datacomparison/share-css' %}
-    {% set recipe = h.datacomparison_recipe(package) %}
+    {#
+      Like the other types, a comparison is marked with the badge of its type. The formats of the resources, i.e., of the
+      snapshot and the thumbnail, are not shown, they are of no interest.
+    #}
+    <ul class="dataset-resources list-unstyled">
+      <li>{% snippet 'comparison/snippets/badge.html', comparison=package %}</li>
+    </ul>
     {% set thumbnail = h.datacomparison_thumbnail_url(package) %}
-    <div class="datacomparison-item">
-      {% if thumbnail %}
-        <a href="{{ h.url_for('%s.read' % package.type, id=package.name) }}">
-          <img class="datacomparison-thumbnail" src="{{ thumbnail }}" alt="" loading="lazy">
-        </a>
-      {% endif %}
-      {% if recipe %}
-        <span class="datacomparison-badge">{{ _('Snapshot') if recipe.mode == 'snapshot' else _('Live') }}</span>
-      {% endif %}
-    </div>
+    {% if thumbnail %}
+      <a class="datacomparison-thumbnail-link" href="{{ h.url_for('%s.read' % package.type, id=package.name) }}">
+        <img class="datacomparison-thumbnail" src="{{ thumbnail }}" alt="" loading="lazy">
+      </a>
+    {% endif %}
   {% else %}
     {{ super() }}
   {% endif %}
