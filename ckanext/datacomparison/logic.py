@@ -19,6 +19,8 @@ COMPARISON_TYPE = 'comparison'
 SNAPSHOT_NAME = 'snapshot.csv'
 THUMBNAIL_NAME = 'thumbnail.png'
 MAX_THUMBNAIL_SIZE = 1024 * 1024  # bytes
+# further metadata which is passed on as it is, the fields of the schema schemas/comparison.yaml
+METADATA_FIELDS = ('license_id', 'author', 'author_email', 'maintainer', 'maintainer_email', 'url')
 _PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 
 
@@ -96,12 +98,18 @@ def datacomparison_create(context, data_dict):
     :param owner_org: ID or name of the organization
     :param private: whether the comparison is private (default: False). A public comparison cannot be based on
         private resources.
+    :param license_id: ID of the license (optional)
+    :param author: name(s) of the author(s) (optional)
+    :param author_email: email address of the author (optional)
+    :param maintainer: name of the maintainer (optional)
+    :param maintainer_email: email address of the maintainer (optional)
+    :param url: the source or a page about the comparison (optional)
     :param config: the recipe as object or JSON string. Its mode decides whether the comparison is a 'snapshot'
         (the data is stored) or 'live' (the resources are loaded each time the comparison is viewed).
     :param snapshot: the data of the snapshot as CSV, required for (and only allowed for) snapshots
     :param thumbnail: PNG image of the chart as base64 string or data URL (optional)
 
-    :returns: the dictionary of the new comparison (see package_show) with the additional key 'url' which is the
+    :returns: the dictionary of the new comparison (see package_show) with the additional key 'page_url' which is the
         path of the page of the comparison
     :rtype: dictionary
     """
@@ -149,6 +157,9 @@ def datacomparison_create(context, data_dict):
         'owner_org': data_dict['owner_org'],
         'comparison_config': json.dumps(recipe),
     }
+    for field in METADATA_FIELDS:
+        if data_dict.get(field):
+            package_dict[field] = data_dict[field]
 
     package = tk.get_action('package_create')(dict(context), package_dict)
 
@@ -165,7 +176,8 @@ def datacomparison_create(context, data_dict):
         raise
 
     result = tk.get_action('package_show')(dict(context), {'id': package['id']})
-    result['url'] = tk.url_for('{}.read'.format(COMPARISON_TYPE), id=result['name'])
+    # not 'url', that is the source of the comparison
+    result['page_url'] = tk.url_for('{}.read'.format(COMPARISON_TYPE), id=result['name'])
     return result
 
 

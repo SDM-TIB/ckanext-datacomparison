@@ -20,8 +20,20 @@
           <textarea id="share-notes" class="rounded-input share-input" rows="3"></textarea>
         </div>
         <div class="join-modal-field">
+          <label for="share-author">{{ _('Author(s)') }}</label>
+          <input type="text" id="share-author" class="rounded-input share-input" maxlength="200">
+          <div class="share-hint">{{ _('Separate several authors with commas.') }}</div>
+        </div>
+        <div class="join-modal-field">
           <label for="share-tags">{{ _('Tags (separated by commas)') }}</label>
           <input type="text" id="share-tags" class="rounded-input share-input">
+        </div>
+        <div class="join-modal-field">
+          <label for="share-license">{{ _('License') }}</label>
+          <select id="share-license" class="join-modal-select">
+            {# the licenses are added by share.js #}
+            <option value="">{{ _('Not specified') }}</option>
+          </select>
         </div>
         <div class="join-modal-field">
           <label for="share-org" class="required">{{ _('Organization') }}</label>

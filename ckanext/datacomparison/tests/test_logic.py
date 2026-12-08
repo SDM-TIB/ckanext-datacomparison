@@ -58,7 +58,7 @@ def test_snapshot_with_thumbnail(world, storage):
 
     assert result['type'] == 'comparison'
     assert result['name'] == 'gdp-and-population'
-    assert result['url'] == '/comparison/gdp-and-population'
+    assert result['page_url'] == '/comparison/gdp-and-population'
     assert sorted(t['name'] for t in result['tags']) == ['gdp', 'pop']
     assert json.loads(result['comparison_config'])['mode'] == 'snapshot'
 
@@ -70,6 +70,25 @@ def test_snapshot_with_thumbnail(world, storage):
     assert resources[logic.THUMBNAIL_NAME]['format'] == 'PNG'
     # the file really is in the storage
     assert any(f.is_file() and f.stat().st_size == len(CSV) for f in storage.rglob('*'))
+
+
+def test_additional_metadata(world, storage):
+    metadata = {
+        'license_id': 'cc-by', 'author': 'Jane Doe, John Roe', 'author_email': 'jane@example.org',
+        'maintainer': 'Max Mustermann', 'maintainer_email': 'max@example.org', 'url': 'https://example.org/about',
+    }
+    result = create(world, **metadata)
+    for field, value in metadata.items():
+        assert result[field] == value, field
+    assert helpers.call_action('package_show', id=result['id'])['author'] == 'Jane Doe, John Roe'
+    # the source is not mistaken for the page of the comparison
+    assert result['url'] == 'https://example.org/about' and result['page_url'] == '/comparison/gdp-and-population'
+
+
+def test_metadata_is_optional_and_unknown_fields_are_ignored(world, storage):
+    result = create(world, evil_field='x', author='')
+    assert not result.get('author') and 'evil_field' not in result
+    assert not result.get('license_id')
 
 
 def test_live_comparison_has_no_resources(world, storage):
@@ -183,7 +202,7 @@ def test_over_http_with_json_body(world, storage, app):
     })
     assert response.status_code == 200
     result = response.json['result']
-    assert result['url'] == '/comparison/via-http'
+    assert result['page_url'] == '/comparison/via-http'
     assert {r['name'] for r in result['resources']} == {logic.SNAPSHOT_NAME, logic.THUMBNAIL_NAME}
 
     # the snapshot can be downloaded by everybody since the comparison is public

@@ -61,6 +61,9 @@ The field `comparison_config` is required, though.
 Every comparison belongs to an **organization**, the field is required: in the form, in the action `datacomparison_create` (parameter `owner_org`), and in the dialog to share a comparison, which lists the organizations the user may create datasets in.
 Comparisons without an organization have to be assigned to one before they can be edited.
 
+Besides title, description, tags and organization, comparisons have the metadata license, author(s), author email, maintainer, maintainer email, and source (`schemas/comparison.yaml`).
+The dialog to share a comparison asks for the author(s) and the license, the other fields can be set when the comparison is edited.
+
 A comparison can be based on public and private resources.
 A **public comparison cannot be based on private resources**, this is checked whenever a comparison is created or updated and when datasets are made public with the bulk action of an organization (`bulk_update_public`, none of the selected datasets is changed then).
 

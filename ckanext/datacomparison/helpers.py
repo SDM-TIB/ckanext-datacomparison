@@ -131,6 +131,7 @@ def get_share_config():
         'snapshots': snapshots_available(),
         'max_snapshot_bytes': max_snapshot_size(),
         'organizations': [{'id': org['id'], 'name': org.get('display_name') or org['name']} for org in organizations],
+        'licenses': [{'id': license_id, 'title': title} for license_id, title in tk.h.license_options()],
     }
 
 

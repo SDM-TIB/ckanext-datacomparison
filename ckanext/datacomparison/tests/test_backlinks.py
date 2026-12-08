@@ -133,7 +133,7 @@ def test_no_backlinks_on_the_page_of_a_comparison(world, app, monkeypatch):  # n
     cmp_ = share(world)
     fake = FakeSearch([cmp_], 1)
     fake.install(monkeypatch)
-    html = app.get(cmp_['url']).get_data(as_text=True)
+    html = app.get(cmp_['page_url']).get_data(as_text=True)
     assert 'datacomparison-backlinks' not in html and fake.calls == []
 
 

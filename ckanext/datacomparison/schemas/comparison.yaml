@@ -35,6 +35,42 @@ dataset_fields:
   # the preset only has the validators for the organization, they do not require it
   validators: not_empty owner_org_validator unicode_safe
 
+- field_name: license_id
+  label: License
+  form_snippet: license.html
+  help_text: License definitions and additional information can be found at http://opendefinition.org/
+
+- field_name: author
+  label: Author(s)
+  form_placeholder: Joe Bloggs, Jane Doe
+  display_property: dc:creator
+  help_text: Separate several authors with commas.
+
+- field_name: author_email
+  label: Author Email
+  form_placeholder: joe@example.com
+  display_property: dc:creator
+  display_snippet: email.html
+  display_email_name_field: author
+
+- field_name: maintainer
+  label: Maintainer
+  form_placeholder: Joe Bloggs
+  display_property: dc:contributor
+
+- field_name: maintainer_email
+  label: Maintainer Email
+  form_placeholder: joe@example.com
+  display_property: dc:contributor
+  display_snippet: email.html
+  display_email_name_field: maintainer
+
+- field_name: url
+  label: Source
+  form_placeholder: http://example.com/about-the-comparison
+  display_property: foaf:homepage
+  display_snippet: link.html
+
 - field_name: comparison_config
   label: Comparison
   validators: not_empty datacomparison_config

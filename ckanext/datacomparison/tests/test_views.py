@@ -61,7 +61,7 @@ def as_user(user):
 
 def test_page_of_a_snapshot(world, app):
     cmp_ = share(world)
-    response = app.get(cmp_['url'])
+    response = app.get(cmp_['page_url'])
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     soup = BeautifulSoup(html, 'html.parser')
@@ -75,6 +75,29 @@ def test_page_of_a_snapshot(world, app):
     assert soup.find('a', href='/comparison/')                                # entry in the navigation
     # no list of resources of regular datasets
     assert 'thumbnail.png' not in html
+
+
+def test_page_shows_the_metadata(world, app):
+    cmp_ = share(world, author='Jane Doe, John Roe', author_email='jane@example.org', maintainer='Max Mustermann',
+                 maintainer_email='max@example.org', license_id='cc-by', url='https://example.org/about')
+    html = app.get(cmp_['page_url']).get_data(as_text=True)
+    soup = BeautifulSoup(html, 'html.parser')
+
+    table = soup.find('table', class_='table-striped').get_text(' ', strip=True)
+    assert 'Jane Doe, John Roe' in table and 'Max Mustermann' in table
+    assert soup.find('a', href='mailto:jane@example.org') and soup.find('a', href='mailto:max@example.org')
+    assert soup.find('a', href='https://example.org/about')           # the source
+    assert 'Creative Commons Attribution' in html                      # the license, in the sidebar
+
+
+def test_form_has_the_metadata_fields(world, app):
+    share(world)
+    html = app.get('/comparison/edit/my-comparison', extra_environ=as_user(world['user'])).get_data(as_text=True)
+    soup = BeautifulSoup(html, 'html.parser')
+    names = {field['name'] for field in soup.find('form', id='dataset-edit').find_all(['input', 'select', 'textarea'])
+             if field.get('name')}
+    assert {'license_id', 'author', 'author_email', 'maintainer', 'maintainer_email', 'url'} <= names
+    assert 'Author(s)' in html
 
 
 def test_embedded_explorer_of_a_snapshot_uses_the_file(world, app):
@@ -106,7 +129,7 @@ def test_live_comparison_of_a_source_which_became_private(world, app):
     cmp_ = share(world, config=recipe(world['res_a']['id'], world['res_b']['id'], mode='live'), snapshot=None)
     make_private(world['ds_b']['id'])
 
-    page = htmllib.unescape(app.get(cmp_['url']).get_data(as_text=True))
+    page = htmllib.unescape(app.get(cmp_['page_url']).get_data(as_text=True))
     assert 'is public but based on the private resource "B"' in page
     assert 'datacomparison-embed' not in page
 
@@ -120,14 +143,14 @@ def test_snapshot_does_not_depend_on_its_sources(world, app):
     helpers.call_action('resource_delete', context={'ignore_auth': True}, id=world['res_b']['id'])
     datapackage, rec = explorer_data(app.get('/datacomparison/embed/my-comparison'))
     assert datapackage['resources'][0]['name'] == 'snapshot.csv'
-    sources = BeautifulSoup(app.get(cmp_['url']).get_data(as_text=True), 'html.parser').select('.datacomparison-sources a')
+    sources = BeautifulSoup(app.get(cmp_['page_url']).get_data(as_text=True), 'html.parser').select('.datacomparison-sources a')
     assert [a.text for a in sources] == ['Dataset A: a.csv']       # deleted sources are not linked
 
 
 def test_deleted_source_of_a_live_comparison(world, app):
     cmp_ = share(world, config=recipe(world['res_a']['id'], world['res_b']['id'], mode='live'), snapshot=None)
     helpers.call_action('resource_delete', context={'ignore_auth': True}, id=world['res_b']['id'])
-    assert 'does not exist anymore' in app.get(cmp_['url']).get_data(as_text=True)
+    assert 'does not exist anymore' in app.get(cmp_['page_url']).get_data(as_text=True)
 
 
 def test_private_comparison_is_only_visible_for_members(world, app):
@@ -136,7 +159,7 @@ def test_private_comparison_is_only_visible_for_members(world, app):
     cmp_ = share(world, config=recipe(private_res['id'], mode='live'), snapshot=None,
                  private=True, owner_org=world['org']['id'])
 
-    assert app.get(cmp_['url'], extra_environ=as_user(world['user'])).status_code == 200
+    assert app.get(cmp_['page_url'], extra_environ=as_user(world['user'])).status_code == 200
     assert app.get('/datacomparison/embed/my-comparison', extra_environ=as_user(world['user'])).status_code == 200
     assert app.get('/datacomparison/embed/my-comparison', status=403).status_code == 403
     assert app.get('/datacomparison/embed/my-comparison',
@@ -254,6 +277,7 @@ def test_share_dialog_in_the_view(world, resource_view, app):
     assert config['api_url'].endswith('/api/3/action/datacomparison_create')
     assert config['snapshots'] is True and config['max_snapshot_bytes'] > 0
     assert [o['id'] for o in config['organizations']] == [org['id']]
+    assert 'cc-by' in [license['id'] for license in config['licenses']]
     # the recipe-less view is unchanged otherwise
     assert 'data-recipe' not in html
 

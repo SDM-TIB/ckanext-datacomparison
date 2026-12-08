@@ -21,6 +21,7 @@ SHARE_CONFIG = {
     'snapshots': True,
     'max_snapshot_bytes': 10 * 1024 * 1024,
     'organizations': [{'id': 'org-1', 'name': 'My Organization'}],
+    'licenses': [{'id': 'cc-by', 'title': 'Creative Commons Attribution'}, {'id': 'odc-by', 'title': 'Open Data Commons Attribution License'}],
 }
 
 

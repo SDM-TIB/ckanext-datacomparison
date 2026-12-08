@@ -17,6 +17,7 @@
           successBox = document.getElementById('share-success'),
           titleInput = document.getElementById('share-title'),
           orgSelect = document.getElementById('share-org'),
+          licenseSelect = document.getElementById('share-license'),
           snapshotRadio = document.getElementById('share-snapshot'),
           liveRadio = document.getElementById('share-live'),
           snapshotHint = document.getElementById('share-hint-snapshot'),
@@ -25,6 +26,12 @@
           truncatedHint = document.getElementById('share-hint-truncated');
 
     let csv = null;  // the data of a snapshot
+
+    function fillLicenses() {
+        for (const license of config.licenses) {
+            licenseSelect.add(new Option(license.title, license.id));
+        }
+    }
 
     // The organizations the user may create datasets in. A single one does not need to be chosen.
     function fillOrganizations() {
@@ -137,7 +144,8 @@
 
     // Only the fields of the form are named in error messages, the messages for everything else are self-explanatory
     const FIELD_LABELS = {
-        title: 'Title', name: 'URL', notes: 'Description', tags: 'Tags', owner_org: 'Organization', private: 'Visibility'
+        title: 'Title', name: 'URL', notes: 'Description', tags: 'Tags', owner_org: 'Organization', private: 'Visibility',
+        author: 'Author(s)', license_id: 'License'
     };
 
     // CKAN reports validation errors as {"__type": "Validation Error", "field": ["message", ...]}
@@ -186,6 +194,9 @@
             private: selected('share-visibility') === 'private',
             config: getRecipe(mode)
         };
+        const author = document.getElementById('share-author').value.trim();
+        if (author !== '') { payload.author = author; }
+        if (licenseSelect.value !== '') { payload.license_id = licenseSelect.value; }
         if (mode === 'snapshot') { payload.snapshot = csv; }
 
         submitButton.disabled = true;
@@ -203,7 +214,7 @@
             try { body = await response.json(); } catch (e) { /* not JSON, e.g., an error page of the proxy */ }
 
             if (response.ok && body && body.success) {
-                document.getElementById('share-link').href = body.result.url;
+                document.getElementById('share-link').href = body.result.page_url;
                 successBox.style.display = 'block';
                 return;  // the dialog stays closed for sharing, so the same comparison is not shared twice
             }
@@ -216,6 +227,7 @@
     }
 
     fillOrganizations();
+    fillLicenses();
     openButton.addEventListener('click', openDialog);
     document.getElementById('share-cancel').addEventListener('click', closeDialog);
     backdrop.addEventListener('click', function (event) {

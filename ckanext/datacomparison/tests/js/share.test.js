@@ -21,7 +21,7 @@ function makeRecipe(chartConfig) {
     };
 }
 
-const success = () => ({ status: 200, body: { success: true, result: { url: '/comparison/my-comparison' } } });
+const success = () => ({ status: 200, body: { success: true, result: { page_url: '/comparison/my-comparison' } } });
 
 /** The page with a comparison of two resources and the dialog to share it */
 function openPage({ handler = success, recipe = makeRecipe(chart), shareConfig } = {}) {
@@ -139,6 +139,35 @@ test('shares a snapshot', async () => {
     assert.equal($(window, 'share-success').style.display, 'block');
     assert.equal($(window, 'share-link').getAttribute('href'), '/comparison/my-comparison');
     assert.ok($(window, 'share-submit').disabled);                           // the same comparison is not shared twice
+});
+
+test('sends the author(s) and the license', async () => {
+    const window = await openDialog();
+    equal(Array.from($(window, 'share-license').options).map(option => option.value), ['', 'cc-by', 'odc-by']);
+    assert.equal($(window, 'share-license').value, '');                       // not specified by default
+
+    fill(window);
+    $(window, 'share-author').value = '  Jane Doe, John Roe ';
+    $(window, 'share-license').value = 'cc-by';
+    await submit(window);
+
+    assert.equal(sent(window).author, 'Jane Doe, John Roe');
+    assert.equal(sent(window).license_id, 'cc-by');
+});
+
+test('does not send an author and a license which were not given', async () => {
+    const window = await openDialog();
+    fill(window);
+    await submit(window);
+    assert.ok(!('author' in sent(window)) && !('license_id' in sent(window)));
+});
+
+test('names the fields of the metadata in error messages', async () => {
+    const handler = () => ({ status: 409, body: { success: false, error: { __type: 'Validation Error', license_id: ['Unknown license'] } } });
+    const window = await openDialog({ handler });
+    fill(window);
+    await submit(window);
+    assert.equal($(window, 'share-error').innerText, 'License: Unknown license');
 });
 
 test('a live comparison does not send data', async () => {
