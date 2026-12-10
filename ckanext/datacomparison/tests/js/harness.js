@@ -36,10 +36,11 @@ function equal(actual, expected) {
  *              (a handler may return an Error to simulate a failing connection)
  * @param share whether the dialog to share the comparison is part of the page
  * @param shareConfig changes of the configuration of the dialog
+ * @param prepare function which gets the document before the scripts run, to change the page (optional)
  * @returns the window; window.state(expression) evaluates an expression in the scope of the scripts, so the variables
  *          of the explorer can be read
  */
-async function load({ datapackage, recipe, files = {}, share = false, shareConfig = {} }) {
+async function load({ datapackage, recipe, files = {}, share = false, shareConfig = {}, prepare = null }) {
     let html = read(path.join(FIXTURES, 'explorer.html'));
     if (share) {
         html = html.replace('</body>', read(path.join(FIXTURES, 'share_button.html')) +
@@ -63,6 +64,7 @@ async function load({ datapackage, recipe, files = {}, share = false, shareConfi
         dialog.dataset.config = JSON.stringify(Object.assign(JSON.parse(dialog.dataset.config), shareConfig));
     }
 
+    if (prepare) { prepare(document); }
     window.consoleMessages = consoleMessages;
     window.fetchCalls = [];
     window.fetch = async (url, options) => {

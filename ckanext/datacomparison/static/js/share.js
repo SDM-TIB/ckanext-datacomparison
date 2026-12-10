@@ -101,13 +101,17 @@
         }
         updateSnapshotAvailability();
         chartHint.style.display = lastChartConfig === null ? 'block' : 'none';
-        if (rowsNotLoaded === null) {
-            truncatedHint.style.display = 'none';
-        } else {
-            truncatedHint.innerText = 'Only the first ' + rowsNotLoaded.loaded.toLocaleString('en') + ' of ' +
-                                      rowsNotLoaded.total.toLocaleString('en') + ' rows of the resource are ' +
-                                      'loaded. The comparison only contains these rows.';
-            truncatedHint.style.display = 'block';
+        // The hint is a nicety: if the explorer does not tell, e.g., because its script is outdated, there is none
+        const notLoaded = typeof getRowsNotLoaded === 'function' ? getRowsNotLoaded() : null;
+        if (truncatedHint !== null) {
+            if (notLoaded === null) {
+                truncatedHint.style.display = 'none';
+            } else {
+                truncatedHint.innerText = 'Only the first ' + notLoaded.loaded.toLocaleString('en') + ' of ' +
+                                          notLoaded.total.toLocaleString('en') + ' rows of the resource are ' +
+                                          'loaded. The comparison only contains these rows.';
+                truncatedHint.style.display = 'block';
+            }
         }
         // every comparison belongs to an organization
         const hasOrganization = config.organizations.length > 0;

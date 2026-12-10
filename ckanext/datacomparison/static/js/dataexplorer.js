@@ -50,7 +50,16 @@ function updateIFrameHeight(difference) {
 }
 
 let dataTable = null,          // DataTables API instance of the table currently shown
-    lastChartConfig = null;    // configuration of the chart currently shown (null if there is none yet)
+    lastChartConfig = null,    // configuration of the chart currently shown (null if there is none yet)
+    rowsNotLoaded = null;      // {loaded, total} if the DataStore has more rows than were loaded, otherwise null
+
+/**
+ * Returns {loaded, total} if not all rows of the resource could be loaded, otherwise null. See loadBaseData().
+ * Other scripts, e.g., the one of the dialog to share a comparison, use this function instead of the variable.
+ */
+function getRowsNotLoaded() {
+    return rowsNotLoaded;
+}
 
 /**
  * Reads the chart configuration from the chart builder form.
@@ -275,8 +284,6 @@ async function fetchResource(url, description) {
 
 const DATASTORE_PAGE_SIZE = 10000,    // the DataStore of CKAN returns at most 32000 rows per request by default
       DEFAULT_MAX_ROWS = 1000;        // the rows are kept and joined in the browser, so there has to be a limit
-
-let rowsNotLoaded = null;  // {loaded, total} if the DataStore has more rows than were loaded, otherwise null
 
 /**
  * Loads the rows of a resource in the DataStore page by page. The DataStore API only returns 100 rows per default.

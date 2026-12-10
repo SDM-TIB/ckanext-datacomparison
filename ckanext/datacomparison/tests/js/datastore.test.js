@@ -66,6 +66,7 @@ test('stops at the maximum number of rows and says so', async () => {
     equal(requests, [{ limit: 10000, offset: 0 }, { limit: 5000, offset: 10000 }]);
     assert.equal(window.state('data_').length, 15000);
     equal(window.state('rowsNotLoaded'), { loaded: 15000, total: 25000 });
+    equal(window.state('getRowsNotLoaded()'), { loaded: 15000, total: 25000 });
     assert.equal(warning(window).style.display, 'block');
     assert.match(warning(window).innerText, /first 15,000 of 25,000 rows/);
 });

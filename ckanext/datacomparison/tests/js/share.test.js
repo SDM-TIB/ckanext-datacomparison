@@ -287,3 +287,35 @@ test('the data of a snapshot survives commas, quotes, line breaks and umlauts', 
     await submit(window);
     assert.equal(window.Papa.parse(sent(window).snapshot).data[1][0], 'Köln, "Rhein"\nMitte');
 });
+
+test('the explorer tells that all rows are loaded for resources without the DataStore', async () => {
+    const window = await openDialog();
+    assert.equal(window.state('getRowsNotLoaded()'), null);
+    assert.equal($(window, 'share-hint-truncated').style.display, 'none');
+});
+
+test('the dialog opens if the explorer does not tell which rows were loaded', async () => {
+    // e.g., the script of the explorer is an older one
+    const window = await openPage();
+    window.state('(getRowsNotLoaded = undefined, 0)');
+    $(window, 'shareButton').click();
+
+    equal(window.consoleMessages, []);                                      // no error in the page
+    assert.equal($(window, 'share-backdrop').style.display, 'flex');
+    assert.equal($(window, 'share-hint-truncated').style.display, 'none');
+
+    fill(window);
+    await submit(window);
+    assert.equal($(window, 'share-success').style.display, 'block');
+});
+
+test('the dialog opens without the element for the hint about the rows', async () => {
+    const window = await load({
+        datapackage, recipe: makeRecipe(chart), share: true, files: Object.assign({ [API]: { handler: success } }, files),
+        prepare: (document) => document.getElementById('share-hint-truncated').remove(),
+    });
+    $(window, 'shareButton').click();
+
+    equal(window.consoleMessages, []);
+    assert.equal($(window, 'share-backdrop').style.display, 'flex');
+});
