@@ -44,7 +44,7 @@
   white-space: nowrap;
   vertical-align: baseline;
   border-radius: 0.25em;
-  background-color: #8e44ad;
+  background-color: #8e44ad !important;
   color: #fff;
 }
 
