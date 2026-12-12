@@ -11,9 +11,10 @@ This extension is inspired by the _Data Explorer React_ ([https://github.com/dat
 The main feature of `ckanext-datacomparison` is the capability to compare data across resources.
 The visualizations are powered by [plotly.js](https://github.com/plotly/plotly.js/).
 
-The following view plugins are part of `ckanext-datacomparison`:
+The following plugins are part of `ckanext-datacomparison`:
 - `datacomparison_view` the view plugin providing the feature of comparing data across resources
 - `datacomparison_explorer_view` a view plugin acting like the _Data Explorer_ using the same code basis as the comparison view
+- `datacomparison_share` the plugin to share a prepared comparison, i.e., the joined resources, the table filters, and the chart, as a _comparison_ which has its own page and is listed at `/comparison/`, see [Sharing Comparisons](#sharing-comparisons)
 
 > [!NOTE]
 > The current version of `datacomparison_explorer_view` uses the first column of each resource for merging the data.
@@ -28,7 +29,26 @@ pip install -e ./ckanext-datacomparison
 pip install -r ./ckanext-datacomparison/requirements.txt
 ```
 
-Afterward, add `datacomparison_view` and/or `datacomparison_explorer_view` to the plugins in your `ckan.ini`.
+Afterward, add the plugins of `ckanext-datacomparison` to the plugins in your `ckan.ini`:
+
+```ini
+ckan.plugins = ... datacomparison_view datacomparison_explorer_view datacomparison_share
+```
+
+The view plugins `datacomparison_view` and `datacomparison_explorer_view` provide the views of resources, you can enable one of them or both.
+The plugin `datacomparison_share` additionally requires [ckanext-scheming](https://github.com/ckan/ckanext-scheming) and some configuration, see [Sharing Comparisons](#sharing-comparisons).
+
+> [!NOTE]
+> Currently, `datacomparison_share` has to be enabled together with the view plugins.
+> The plugins of `ckanext-datacomparison` provide the same templates, and the template of the page of a dataset uses a helper of `datacomparison_share`.
+> Without the plugin, the pages of datasets fail with the error `Helper 'datacomparison_comparisons' has not been defined`.
+
+> [!NOTE]
+> If you use a theme (or another extension) which overrides the same templates as `ckanext-datacomparison`, you have to mention **all** plugins of `ckanext-datacomparison` before the theme in your `ckan.ini`.
+> If two plugins provide the same template, CKAN uses the template of the plugin mentioned first.
+> Otherwise the theme overrides the changes of `ckanext-datacomparison`: the entry _Comparisons_ is missing in the main navigation and the comparisons in the search results neither have their badge nor their thumbnail.
+> The templates which are overridden by `ckanext-datacomparison` are `header.html`, `package/read.html`, `package/search.html`, and `snippets/package_item.html`.
+> The order in relation to `scheming_datasets` does not matter.
 
 ## Configuration
 
@@ -43,11 +63,18 @@ ckanext.datacomparison.max_rows = 1000
 
 ## Sharing Comparisons
 
-The plugin `datacomparison_share` allows to share a prepared comparison, i.e., the joined resources, the table filters, and the chart.
-A shared comparison is a dataset of the type `comparison` which is defined by a [ckanext-scheming](https://github.com/ckan/ckanext-scheming) schema.
-Hence, `scheming_datasets` is required.
+The plugin `datacomparison_share` allows users to share a prepared comparison, i.e., the joined resources, the table filters, and the chart.
+Logged-in users find the button _Share_ in the views of a resource.
+It opens a dialog asking for the title, the description, the tags, the author(s), the license, the organization, the visibility, and whether the comparison is a snapshot or live.
 
-Add the plugin and the schema to your `ckan.ini`:
+A shared comparison is a dataset of the type `comparison`.
+It has its own page (`/comparison/<name>`), is listed at `/comparison/` where it can be searched, and can be edited like other datasets.
+The plugin adds the entry _Comparisons_ to the main navigation.
+
+### Setup
+
+The type `comparison` is defined by a [ckanext-scheming](https://github.com/ckan/ckanext-scheming) schema (`ckanext-scheming>=3.0.0`).
+Hence, `scheming_datasets` is required, and the schema has to be added to `scheming.dataset_schemas`:
 
 ```ini
 ckan.plugins = ... scheming_datasets datacomparison_view datacomparison_explorer_view datacomparison_share
@@ -55,32 +82,65 @@ scheming.dataset_schemas = ... ckanext.datacomparison:schemas/comparison.yaml
 ```
 
 The first entry of `scheming.dataset_schemas` has to remain the schema of your regular datasets.
-The fields of the schema, e.g., to add a license, can be changed by pointing `scheming.dataset_schemas` to a modified copy of `schemas/comparison.yaml`.
+The fields of the schema, e.g., to add further metadata, can be changed by pointing `scheming.dataset_schemas` to a modified copy of `schemas/comparison.yaml`.
 The field `comparison_config` is required, though.
+
+Snapshots are stored as files, so `ckan.storage_path` has to be configured in order to use them.
+Without it, only live comparisons can be shared.
+
+### Snapshots and Live Comparisons
+
+A comparison is either
+
+- a **snapshot**: the joined data is stored as the resource `snapshot.csv` of the comparison. It does not change if the original resources change. The size is limited by `ckan.max_resource_size`.
+- or **live**: only the description of the comparison is stored, the resources are loaded and joined each time the comparison is viewed.
+
+The default is a snapshot.
+If the user generated a chart, a preview of it is stored as the resource `thumbnail.png`.
+It is shown in the list of comparisons.
+
+A live comparison which cannot be shown, e.g., because one of its resources is private or does not exist anymore, shows a message naming the resource.
+A resource in the DataStore contributes at most `ckanext.datacomparison.max_rows` rows to a comparison, the dialog to share a comparison tells if rows are left out, see [Configuration](#configuration).
+
+### Organization, Visibility, and Metadata
 
 Every comparison belongs to an **organization**, the field is required: in the form, in the action `datacomparison_create` (parameter `owner_org`), and in the dialog to share a comparison, which lists the organizations the user may create datasets in.
 Comparisons without an organization have to be assigned to one before they can be edited.
 
-Besides title, description, tags and organization, comparisons have the metadata license, author(s), author email, maintainer, maintainer email, and source (`schemas/comparison.yaml`).
-The dialog to share a comparison asks for the author(s) and the license, the other fields can be set when the comparison is edited.
-
 A comparison can be based on public and private resources.
 A **public comparison cannot be based on private resources**, this is checked whenever a comparison is created or updated and when datasets are made public with the bulk action of an organization (`bulk_update_public`, none of the selected datasets is changed then).
 
-Comparisons are created with the action `datacomparison_create` (see its docstring for the parameters), the Share button of the view uses it.
-A comparison is either
+Besides title, description, tags, and organization, comparisons have the metadata license, author(s), author email, maintainer, maintainer email, and source (`schemas/comparison.yaml`).
+The dialog to share a comparison asks for the author(s) and the license, the other fields can be set when the comparison is edited.
 
-- a **snapshot**: the joined data is stored as the resource `snapshot.csv` of the comparison. It does not change if the original resources change. This requires `ckan.storage_path` to be configured, the size is limited by `ckan.max_resource_size`.
-- or **live**: only the description of the comparison is stored, the resources are loaded and joined each time the comparison is viewed.
+### Pages and Templates
 
-If a thumbnail of the chart is given, it is stored as the resource `thumbnail.png`.
-
-The comparisons are listed at `/comparison/` and the plugin adds the entry *Comparisons* to the main navigation by overriding the block `header_site_navigation_tabs` of `header.html`.
-If your theme overrides this block as well, add the entry `('comparison.search', _('Comparisons'))` there.
+The page of a comparison embeds the explorer using an iframe (`/datacomparison/embed/<name>`), like CKAN does for resource views.
 The page of a dataset lists the comparisons which are based on it (`comparison/snippets/backlinks.html`).
 The snippet can be included in other templates as well, e.g., on the page of a resource: `{% snippet 'comparison/snippets/backlinks.html', resource_id=res.id %}`.
-Finding the comparisons relies on the search index. Comparisons which were created before the plugin was updated to this version have to be indexed again: `ckan search-index rebuild`.
-The page of a comparison embeds the explorer using an iframe (`/datacomparison/embed/<name>`), like CKAN does for resource views.
+Finding the comparisons relies on the search index, so comparisons which were created before the plugin was updated have to be indexed again: `ckan search-index rebuild`.
+
+Like datasets and services in the Leibniz Data Manager, comparisons are marked with the badge of their type: `<a class="label label-default label-comparison-box">`.
+The color of the badge can be changed by your theme with the class `label-comparison-box`, the default color is set with `!important`.
+
+The entry in the main navigation is added by overriding the block `header_site_navigation_tabs` of `header.html`.
+If your theme has to override this block, add the entry `('comparison.search', _('Comparisons'))` there.
+
+### Action
+
+Comparisons are created with the action `datacomparison_create`, the dialog to share a comparison uses it.
+The most important parameters are:
+
+- `title` and `owner_org` (ID or name of the organization), both are required
+- `config`, the description of the comparison (joined resources, table filters, chart). Its `mode` is either `snapshot` or `live`
+- `snapshot`, the data of the comparison as CSV, required for snapshots and not allowed for live comparisons
+- `thumbnail`, a PNG of the chart as base64 string or data URL
+- `name`, `notes`, `tags`, and `private`
+- `license_id`, `author`, `author_email`, `maintainer`, `maintainer_email`, and `url`
+
+The result is the comparison as returned by `package_show`.
+It has the additional key `page_url`, the path of the page of the comparison.
+See the docstring of the action for details.
 
 ## Development
 
