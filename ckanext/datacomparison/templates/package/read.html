@@ -1,17 +1,41 @@
 {#
-  Comparisons show the explorer instead of the list of resources, all other datasets list the comparisons based on them. ckanext-scheming always uses its own read template
-  (which extends this one), hence, the page is adjusted here for all other plugins to work as before.
+  Comparisons are laid out like CKAN lays out a resource view: title, description, and explorer use the full width
+  above the sidebar and the metadata. All other datasets list the comparisons based on them. ckanext-scheming always
+  uses its own read template (which extends this one), hence, the page is adjusted here for all other plugins to work
+  as before.
 #}
 {% ckan_extends %}
 
-{% block package_resources %}
+{% block wrapper_class %}{{ super() }}{% if pkg.type == 'comparison' %} no-nav{% endif %}{% endblock %}
+
+{% block pre_primary %}
   {% if pkg.type == 'comparison' %}
-    {% snippet 'comparison/snippets/comparison.html', pkg=pkg %}
+    {# the same markup as the preview of a resource #}
+    <section class="module module-resource">
+      <div class="module-content">
+        {{ self.package_description() }}
+        {% snippet 'comparison/snippets/comparison.html', pkg=pkg %}
+      </div>
+    </section>
   {% else %}
     {{ super() }}
-    {# the helpers are provided by datacomparison_share, which does not have to be enabled #}
-    {% if 'datacomparison_comparisons_available' in h and h.datacomparison_comparisons_available() %}
-      {% snippet 'comparison/snippets/backlinks.html', dataset_id=pkg.id %}
-    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block primary_content_inner %}
+  {% if pkg.type == 'comparison' %}
+    {# the title, the description, and the comparison itself are shown above, there is no list of resources #}
+    {{ self.package_tags() }}
+    {{ self.package_additional_info() }}
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block package_resources %}
+  {{ super() }}
+  {# the helpers are provided by datacomparison_share, which does not have to be enabled #}
+  {% if 'datacomparison_comparisons_available' in h and h.datacomparison_comparisons_available() %}
+    {% snippet 'comparison/snippets/backlinks.html', dataset_id=pkg.id %}
   {% endif %}
 {% endblock %}

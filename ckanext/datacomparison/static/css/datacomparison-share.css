@@ -1,13 +1,5 @@
 /* Styles for the pages of CKAN showing shared comparisons. The explorer itself is styled by datacomparison-custom.css. */
 
-.datacomparison-embed {
-  display: block;
-  width: 100%;
-  height: 900px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-}
-
 .datacomparison-mode,
 .datacomparison-download,
 .datacomparison-hint {

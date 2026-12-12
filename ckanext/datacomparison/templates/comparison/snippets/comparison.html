@@ -29,8 +29,12 @@
       {% for problem in problems %}<p class="datacomparison-problem">{{ problem }}</p>{% endfor %}
     </div>
   {% else %}
-    <iframe class="datacomparison-embed" title="{{ pkg.title or pkg.name }}" loading="lazy"
-            src="{{ h.url_for('datacomparison_share.embed', id=pkg.name) }}"></iframe>
+    {# Embedded like CKAN embeds resource views: without a frame, the module data-viewer adjusts the height #}
+    <div class="ckanext-datapreview">
+      <iframe class="datacomparison-embed" title="{{ pkg.title or pkg.name }}" frameborder="0" width="100%"
+              data-module="data-viewer"
+              src="{{ h.url_for('datacomparison_share.embed', id=pkg.name, qualified=true) }}"></iframe>
+    </div>
   {% endif %}
 
   {% set sources = h.datacomparison_sources(pkg) %}

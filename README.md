@@ -114,6 +114,8 @@ The dialog to share a comparison asks for the author(s) and the license, the oth
 ### Pages and Templates
 
 The page of a comparison embeds the explorer using an iframe (`/datacomparison/embed/<name>`), like CKAN does for resource views.
+The comparison is laid out like a resource view: it uses the full width, and the sidebar and the metadata follow below.
+If your theme overrides `package/read.html`, keep the blocks `wrapper_class`, `pre_primary`, and `primary_content_inner`.
 The page of a dataset lists the comparisons which are based on it (`comparison/snippets/backlinks.html`).
 The snippet can be included in other templates as well, e.g., on the page of a resource: `{% snippet 'comparison/snippets/backlinks.html', resource_id=res.id %}`.
 Finding the comparisons relies on the search index, so comparisons which were created before the plugin was updated have to be indexed again: `ckan search-index rebuild`.

@@ -67,7 +67,8 @@ def test_page_of_a_snapshot(world, app):
     soup = BeautifulSoup(html, 'html.parser')
 
     iframe = soup.find('iframe', class_='datacomparison-embed')
-    assert iframe['src'] == '/datacomparison/embed/my-comparison'
+    assert iframe['src'].endswith('/datacomparison/embed/my-comparison')
+    assert iframe['data-module'] == 'data-viewer'
     assert 'Snapshot' in html and 'does not change' in html
     assert soup.find('a', href=lambda h: h and h.endswith('/snapshot.csv'))   # download of the data
     sources = {a.text: a['href'] for a in soup.select('.datacomparison-sources a')}

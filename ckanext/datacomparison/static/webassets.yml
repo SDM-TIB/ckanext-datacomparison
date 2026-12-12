@@ -25,6 +25,14 @@ comparison:
   contents:
     - js/datacomparison.js
 
+embed:
+  output: datacomparison/%(version)s_datacomparison-embed.js
+  extra:
+    preload:
+      - datacomparison/main
+  contents:
+    - js/embed.js
+
 share-css:
   output: datacomparison/%(version)s_datacomparison-share.css
   contents:
