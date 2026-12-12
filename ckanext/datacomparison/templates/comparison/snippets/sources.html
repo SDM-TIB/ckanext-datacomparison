@@ -1,0 +1,21 @@
+{#
+  The resources a comparison is based on, styled like the list of resources of a dataset.
+
+  pkg - the comparison
+#}
+{% set sources = h.datacomparison_sources(pkg) %}
+{% if sources %}
+  <section class="resources">
+    <h3>{{ _('Based on') }}</h3>
+    <ul class="resource-list datacomparison-sources">
+      {% for source in sources %}
+        {% set text = source.label ~ ': ' ~ source.title %}
+        <li class="resource-item">
+          <a class="heading" href="{{ source.url }}" title="{{ text }}">
+            {{ text }}<span class="format-label" data-format="{{ source.format.lower() or 'data' }}">{{ source.format }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

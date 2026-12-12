@@ -1,5 +1,5 @@
 {#
-  The content of the page of a comparison: how the data was created, the comparison itself, and the sources.
+  The content of the page of a comparison: how the data was created and the comparison itself.
 
   pkg - the comparison
 #}
@@ -35,16 +35,6 @@
               data-module="data-viewer"
               src="{{ h.url_for('datacomparison_share.embed', id=pkg.name, qualified=true) }}"></iframe>
     </div>
-  {% endif %}
-
-  {% set sources = h.datacomparison_sources(pkg) %}
-  {% if sources %}
-    <h3 class="datacomparison-heading">{{ _('Based on') }}</h3>
-    <ul class="datacomparison-sources">
-      {% for source in sources %}
-        <li>{{ source.label }}: <a href="{{ source.url }}">{{ source.title }}</a></li>
-      {% endfor %}
-    </ul>
   {% endif %}
 
   {% if snapshot %}

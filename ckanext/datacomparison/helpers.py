@@ -76,7 +76,7 @@ def get_sources(pkg):
     """
     Returns the resources the comparison is based on and which the current user may see.
 
-    :return: list of dicts with the keys label, title, url
+    :return: list of dicts with the keys label, title, url, format
     """
     recipe = get_recipe(pkg)
     if recipe is None:
@@ -94,6 +94,7 @@ def get_sources(pkg):
             'label': source['label'],
             'title': '{}: {}'.format(resource.package.title or resource.package.name, resource.name or resource.id),
             'url': _resource_link(resource),
+            'format': resource.format or '',
         })
     return sources
 

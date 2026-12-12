@@ -26,6 +26,7 @@
   {% if pkg.type == 'comparison' %}
     {# the title, the description, and the comparison itself are shown above, there is no list of resources #}
     {{ self.package_tags() }}
+    {% snippet 'comparison/snippets/sources.html', pkg=pkg %}
     {{ self.package_additional_info() }}
   {% else %}
     {{ super() }}
