@@ -10,7 +10,7 @@
 {% if found.count %}
   <section class="datacomparison-backlinks">
     <h2 class="datacomparison-heading">
-      {% if resource_id %}{{ _('Comparisons using this resource') }}{% else %}{{ _('Comparisons using this dataset') }}{% endif %}
+      {% if resource_id %}{{ _('Comparisons using this Resource') }}{% else %}{{ _('Comparisons using this Dataset') }}{% endif %}
     </h2>
     <ul class="datacomparison-backlink-list">
       {% for comparison in found.results %}
