@@ -36,12 +36,9 @@ ckan.plugins = ... datacomparison_view datacomparison_explorer_view datacomparis
 ```
 
 The view plugins `datacomparison_view` and `datacomparison_explorer_view` provide the views of resources, you can enable one of them or both.
-The plugin `datacomparison_share` additionally requires [ckanext-scheming](https://github.com/ckan/ckanext-scheming) and some configuration, see [Sharing Comparisons](#sharing-comparisons).
-
-> [!NOTE]
-> Currently, `datacomparison_share` has to be enabled together with the view plugins.
-> The plugins of `ckanext-datacomparison` provide the same templates, and the template of the page of a dataset uses a helper of `datacomparison_share`.
-> Without the plugin, the pages of datasets fail with the error `Helper 'datacomparison_comparisons' has not been defined`.
+The plugin `datacomparison_share` is optional.
+It additionally requires [ckanext-scheming](https://github.com/ckan/ckanext-scheming) and some configuration, see [Sharing Comparisons](#sharing-comparisons).
+Without it, the views work on their own and nothing about comparisons shows up on the pages of CKAN.
 
 > [!NOTE]
 > If you use a theme (or another extension) which overrides the same templates as `ckanext-datacomparison`, you have to mention **all** plugins of `ckanext-datacomparison` before the theme in your `ckan.ini`.
@@ -84,6 +81,7 @@ scheming.dataset_schemas = ... ckanext.datacomparison:schemas/comparison.yaml
 The first entry of `scheming.dataset_schemas` has to remain the schema of your regular datasets.
 The fields of the schema, e.g., to add further metadata, can be changed by pointing `scheming.dataset_schemas` to a modified copy of `schemas/comparison.yaml`.
 The field `comparison_config` is required, though.
+If the plugin is enabled but the schema is missing, comparisons are not available: there is no entry in the main navigation, no button _Share_, and no list of comparisons on the pages of datasets.
 
 Snapshots are stored as files, so `ckan.storage_path` has to be configured in order to use them.
 Without it, only live comparisons can be shared.

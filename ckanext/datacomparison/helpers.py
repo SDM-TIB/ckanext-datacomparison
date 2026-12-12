@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from werkzeug.routing import BuildError
+
 import ckan.authz as authz
 import ckan.model as model
 import ckan.plugins.toolkit as tk
@@ -115,10 +117,22 @@ def get_comparisons(dataset_id=None, resource_id=None, limit=5):
     return {'results': result['results'], 'count': result['count'], 'query': query}
 
 
+def comparisons_available():
+    """
+    Whether comparisons are available, i.e., the dataset type 'comparison' is defined by a scheming schema, see
+    schemas/comparison.yaml. Without it, there are no pages for comparisons which could be linked.
+    """
+    try:
+        tk.h.url_for('comparison.search')
+    except BuildError:
+        return False
+    return True
+
+
 def can_share():
     """Whether the current user may share comparisons."""
     context = dict(user_context(), model=model, session=model.Session)
-    if not context['user']:
+    if not context['user'] or not comparisons_available():
         return False
     return authz.is_authorized_boolean('datacomparison_create', context, {})
 
@@ -143,6 +157,7 @@ def get_helpers():
         'datacomparison_problems': get_problems,
         'datacomparison_sources': get_sources,
         'datacomparison_comparisons': get_comparisons,
+        'datacomparison_comparisons_available': comparisons_available,
         'datacomparison_can_share': can_share,
         'datacomparison_share_config': get_share_config,
     }

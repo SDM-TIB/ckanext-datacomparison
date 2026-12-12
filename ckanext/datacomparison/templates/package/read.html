@@ -9,6 +9,9 @@
     {% snippet 'comparison/snippets/comparison.html', pkg=pkg %}
   {% else %}
     {{ super() }}
-    {% snippet 'comparison/snippets/backlinks.html', dataset_id=pkg.id %}
+    {# the helpers are provided by datacomparison_share, which does not have to be enabled #}
+    {% if 'datacomparison_comparisons_available' in h and h.datacomparison_comparisons_available() %}
+      {% snippet 'comparison/snippets/backlinks.html', dataset_id=pkg.id %}
+    {% endif %}
   {% endif %}
 {% endblock %}

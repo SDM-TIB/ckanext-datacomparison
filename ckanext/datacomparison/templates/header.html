@@ -2,25 +2,31 @@
   Adds the list of comparisons to the main navigation. The navigation of CKAN is built differently in 2.9 and 2.10
   (3rd element of the entries: authorization function vs. controllers to highlight), so the entries are only
   provided with two elements. If your theme overrides this block, add the line for the comparisons there.
+
+  The entry is only added if comparisons are available, i.e., the plugin datacomparison_share is enabled and the
+  type is defined by a schema. The templates of this extension are used by all of its plugins, e.g., if only the views
+  are enabled, so the link must not be built unconditionally.
 #}
 {% ckan_extends %}
 
 {% block header_site_navigation_tabs %}
+  {% set comparisons = 'datacomparison_comparisons_available' in h and h.datacomparison_comparisons_available() %}
   {% if h.ckan_version().split('.')[:2] | map('int') | list >= [2, 10] %}
-    {{ h.build_nav_main(
-      ('dataset.search', _('Datasets'), ['dataset', 'resource']),
-      ('comparison.search', _('Comparisons'), ['comparison', 'datacomparison_share']),
+    {% set first = [('dataset.search', _('Datasets'), ['dataset', 'resource'])] %}
+    {% set entry = [('comparison.search', _('Comparisons'), ['comparison', 'datacomparison_share'])] if comparisons else [] %}
+    {% set last = [
       ('organization.index', _('Organizations'), ['organization']),
       ('group.index', _('Groups'), ['group']),
       ('home.about', _('About'))
-    ) }}
+    ] %}
   {% else %}
-    {{ h.build_nav_main(
-      ('dataset.search', _('Datasets')),
-      ('comparison.search', _('Comparisons')),
+    {% set first = [('dataset.search', _('Datasets'))] %}
+    {% set entry = [('comparison.search', _('Comparisons'))] if comparisons else [] %}
+    {% set last = [
       ('organization.index', _('Organizations')),
       ('group.index', _('Groups')),
       ('home.about', _('About'))
-    ) }}
+    ] %}
   {% endif %}
+  {{ h.build_nav_main(*(first + entry + last)) }}
 {% endblock %}
