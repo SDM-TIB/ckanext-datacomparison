@@ -9,11 +9,14 @@
     <h3>{{ _('Based on') }}</h3>
     <ul class="resource-list datacomparison-sources">
       {% for source in sources %}
-        {% set text = source.label ~ ': ' ~ source.title %}
+        {% set text = source.label ~ ': ' ~ source.resource_name %}
         <li class="resource-item">
           <a class="heading" href="{{ source.url }}" title="{{ text }}">
             {{ text }}<span class="format-label" data-format="{{ source.format.lower() or 'data' }}">{{ source.format }}</span>
           </a>
+          <p class="description">
+            {% trans url=source.dataset_url, title=source.dataset_title %}from <em><a href="{{ url }}">{{ title }}</a></em>{% endtrans %}
+          </p>
         </li>
       {% endfor %}
     </ul>

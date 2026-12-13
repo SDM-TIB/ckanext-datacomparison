@@ -71,8 +71,10 @@ def test_page_of_a_snapshot(world, app):
     assert iframe['data-module'] == 'data-viewer'
     assert 'Snapshot' in html and 'does not change' in html
     assert soup.find('a', href=lambda h: h and h.endswith('/snapshot.csv'))   # download of the data
-    sources = {a['title']: a['href'] for a in soup.select('.datacomparison-sources a')}
-    assert 'Dataset A: a.csv' in sources and 'Dataset B: b.csv' in sources
+    sources = {a['title']: a['href'] for a in soup.select('.datacomparison-sources a.heading')}
+    assert 'A: a.csv' in sources and 'B: b.csv' in sources
+    datasets = [a.text for a in soup.select('.datacomparison-sources .description em a')]
+    assert datasets == ['Dataset A', 'Dataset B']
     assert soup.find('a', href='/comparison/')                                # entry in the navigation
     # no list of resources of regular datasets
     assert 'thumbnail.png' not in html
@@ -144,8 +146,8 @@ def test_snapshot_does_not_depend_on_its_sources(world, app):
     helpers.call_action('resource_delete', context={'ignore_auth': True}, id=world['res_b']['id'])
     datapackage, rec = explorer_data(app.get('/datacomparison/embed/my-comparison'))
     assert datapackage['resources'][0]['name'] == 'snapshot.csv'
-    sources = BeautifulSoup(app.get(cmp_['page_url']).get_data(as_text=True), 'html.parser').select('.datacomparison-sources a')
-    assert [a['title'] for a in sources] == ['Dataset A: a.csv']       # deleted sources are not linked
+    sources = BeautifulSoup(app.get(cmp_['page_url']).get_data(as_text=True), 'html.parser').select('.datacomparison-sources a.heading')
+    assert [a['title'] for a in sources] == ['A: a.csv']       # deleted sources are not linked
 
 
 def test_deleted_source_of_a_live_comparison(world, app):

@@ -72,11 +72,19 @@ def _resource_link(resource):
         return '/dataset/{}/resource/{}'.format(package.name, resource.id)
 
 
+def _dataset_link(package):
+    try:
+        return tk.h.url_for('{}.read'.format(package.type), id=package.name)
+    except Exception:  # unknown endpoint for exotic package types
+        return '/dataset/{}'.format(package.name)
+
+
 def get_sources(pkg):
     """
     Returns the resources the comparison is based on and which the current user may see.
 
-    :return: list of dicts with the keys label, title, url, format
+    :return: list of dicts with the keys label, resource_name, dataset_title, url, dataset_url,
+        format
     """
     recipe = get_recipe(pkg)
     if recipe is None:
@@ -92,8 +100,10 @@ def get_sources(pkg):
         resource = model.Resource.get(resource_id)
         sources.append({
             'label': source['label'],
-            'title': '{}: {}'.format(resource.package.title or resource.package.name, resource.name or resource.id),
+            'resource_name': resource.name or resource.id,
+            'dataset_title': resource.package.title or resource.package.name,
             'url': _resource_link(resource),
+            'dataset_url': _dataset_link(resource.package),
             'format': resource.format or '',
         })
     return sources
