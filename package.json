@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "datatables.net": "3.1.7",
-    "datatables.net-dt": "3.1.7",
+    "datatables.net": "3.1.8",
+    "datatables.net-dt": "3.1.8",
     "datatables.net-searchbuilder": "2.1.1",
     "datatables.net-searchbuilder-dt": "2.1.1",
     "papaparse": "5.7.2",
