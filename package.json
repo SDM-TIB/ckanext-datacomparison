@@ -5,7 +5,7 @@
     "datatables.net-searchbuilder": "2.1.1",
     "datatables.net-searchbuilder-dt": "2.1.1",
     "papaparse": "5.7.2",
-    "plotly.js": "4.3.0"
+    "plotly.js": "4.3.1"
   },
   "devDependencies": {
     "jquery": "3.7.1",
