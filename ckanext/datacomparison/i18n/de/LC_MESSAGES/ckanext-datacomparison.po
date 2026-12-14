@@ -1,0 +1,103 @@
+# German translations for ckanext-datacomparison.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the
+# ckanext-datacomparison
+# project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ckanext-datacomparison 0.8.1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-14 10:11+0100\n"
+"PO-Revision-Date: 2026-12-14 10:12+0100\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.10.3\n"
+
+#: ckanext/datacomparison/helpers.py:58
+msgid "The configuration of this comparison is invalid."
+msgstr "Die Konfiguration dieses Vergleichs ist ungültig."
+
+#: ckanext/datacomparison/helpers.py:61
+msgid "The data of this snapshot is missing."
+msgstr "Die Daten dieses Snapshots fehlen."
+
+#: ckanext/datacomparison/logic.py:213
+msgid "The comparison \"{title}\" cannot be made public. {reason}"
+msgstr "Der Vergleich \"{title}\" kann nicht öffentlich gemacht werden. {reason}"
+
+#: ckanext/datacomparison/plugin.py:192
+msgid "Data Comparison"
+msgstr "Datenvergleich"
+
+#: ckanext/datacomparison/plugin.py:211
+msgid "Data Explorer (TIB-SDM)"
+msgstr "Daten-Explorer (TIB-SDM)"
+
+#: ckanext/datacomparison/recipe.py:165
+msgid "original resource"
+msgstr "Originale Resource"
+
+#: ckanext/datacomparison/recipe.py:271
+msgid ""
+"A public comparison cannot be based on the private resource \"{label}\". "
+"Make the comparison private or use public resources only."
+msgstr ""
+"Ein öffentlicher Vergleich kann nicht auf der privaten Resource \"{label}\" basieren. Machen Sie diesen Vergleich privat oder benutzen Sie nur öffentliche Resourcen."
+
+#: ckanext/datacomparison/recipe.py:274
+msgid "You are not allowed to access the resource \"{label}\"."
+msgstr "Sie haben nicht die nötigen Rechte, um auf die Resource \"{label}\" zuzugreifen."
+
+#: ckanext/datacomparison/recipe.py:275
+msgid "The resource \"{label}\" does not exist."
+msgstr "Die Resource \"{label}\" existiert nicht."
+
+#: ckanext/datacomparison/recipe.py:319
+msgid ""
+"This comparison cannot be shown. It is public but based on the private "
+"resource \"{label}\". Please contact the author of the comparison."
+msgstr "Dieser Vergleich kann nicht angezeigt werden. Er ist öffentlich aber basiert auf der privaten Resource \"{label}\". Bitte kontaktieren Sie den Authoren dieses Vergleichs."
+
+#: ckanext/datacomparison/recipe.py:322
+msgid ""
+"This comparison cannot be shown. You are not allowed to access the "
+"resource \"{label}\" it is based on."
+msgstr "Dieser Vergleich kann nicht angezeigt werden. Sie haben nicht die nötigen Rechte um auf die Resource \"{label}\" zuzugreifen, auf der der Vergleich basiert."
+
+#: ckanext/datacomparison/recipe.py:324
+msgid ""
+"This comparison cannot be shown. The resource \"{label}\" it is based on "
+"does not exist anymore."
+msgstr "Dieser Vergleich kann nicht angezeigt werden. Die Resource \"{label}\", auf der der Vergleich basiert, existiert nicht mehr."
+
+#: ckanext/datacomparison/views.py:47 ckanext/datacomparison/views.py:51
+msgid "Comparison not found"
+msgstr "Vergleich nicht gefunden"
+
+#: ckanext/datacomparison/views.py:49
+msgid "Unauthorized to read this comparison"
+msgstr "Sie sind nicht berechtigt, diesen Vergleich zu lesen"
+
+#: ckanext/datacomparison/static/js/plotly.min.js:4
+msgid "."
+msgstr ""
+
+#: ckanext/datacomparison/static/js/plotly.min.js:1923
+msgid "projection.rotation.lon"
+msgstr ""
+
+#: ckanext/datacomparison/static/js/plotly.min.js:1923
+msgid "center.lon"
+msgstr ""
+
+#: ckanext/datacomparison/static/js/plotly.min.js:1923
+msgid "center.lat"
+msgstr ""
+

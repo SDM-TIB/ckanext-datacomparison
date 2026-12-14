@@ -4,6 +4,7 @@ from logging import getLogger
 import ckan.plugins as p
 import ckan.plugins.toolkit as toolkit
 from ckan.lib.helpers import url_for
+from ckan.lib.plugins import DefaultTranslation
 
 log = getLogger(__name__)
 ignore_empty = p.toolkit.get_validator('ignore_empty')
@@ -177,11 +178,12 @@ class BaseViewMixin:
         return {}
 
 
-class DataComparisonView(BaseViewMixin, p.SingletonPlugin):
+class DataComparisonView(BaseViewMixin, p.SingletonPlugin, DefaultTranslation):
     """This extension provides views capable of comparing resources."""
     p.implements(p.IConfigurer, inherit=True)
     p.implements(p.IResourceView, inherit=True)
     p.implements(p.ITemplateHelpers, inherit=True)
+    p.implements(p.ITranslation)
 
     def info(self):
         return {
@@ -196,11 +198,12 @@ class DataComparisonView(BaseViewMixin, p.SingletonPlugin):
         return 'datacomparison.jinja2'
 
 
-class DataExplorerView(BaseViewMixin, p.SingletonPlugin):
+class DataExplorerView(BaseViewMixin, p.SingletonPlugin, DefaultTranslation):
     """This extension provides a simple data explorer for a single resource."""
     p.implements(p.IConfigurer, inherit=True)
     p.implements(p.IResourceView, inherit=True)
     p.implements(p.ITemplateHelpers, inherit=True)
+    p.implements(p.ITranslation)
 
     def info(self):
         return {
